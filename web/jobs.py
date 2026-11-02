@@ -47,6 +47,7 @@ class Job:
     total: int = 0
     progress: float = 0.0  # de 0 a 1; nunca diminui (os cortes renderizam um depois do outro)
     background_image: Path | None = None  # imagem enviada pelo usuário; só vale com fundo "image"
+    background_image_tiktok: Path | None = None  # imagem 9:16 do Full (duas imagens)
     format: str = "vertical"  # "horizontal" = 16:9 para o YouTube
     draft: dict | None = None  # textos para postar da letra (título, legenda, hashtags...); None = sem eles
     library_name: str | None = None  # pasta da música no Drive; None = envio pelo formulário (não vai para o Drive)
@@ -129,7 +130,8 @@ class JobQueue:
 
     def clone(self, job: Job, fmt: str, cuts: int | None) -> Job:
         """Outro formato da mesma música (preset full): copia MP3, letra e textos; o cache da pipeline é reaproveitado."""
-        image = (job.background_image.read_bytes(), job.background_image.suffix) if job.background_image else None
+        source = job.background_image_tiktok if fmt == "vertical" and job.background_image_tiktok else job.background_image
+        image = (source.read_bytes(), source.suffix) if source else None  # Full: 9:16 usa a imagem do TikTok
         return self.create(job.audio.name, job.audio.read_bytes(), job.lyrics.read_text(encoding="utf-8"),
                            job.style, job.background, None, cuts, image, fmt, job.draft)
 

@@ -21,6 +21,7 @@ from web.jobs import Job, JobQueue, QueueFull
 from web.letra import build_router as letra_router
 from web.limites import MAX_BYTES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, check_request_size, read_limited
 from web.pacote import build_pack, parse_draft
+from web.imagens import add_tiktok_image
 from web.video_in import create_from_video
 
 load_dotenv(ROOT / ".env")
@@ -94,7 +95,8 @@ app.include_router(letra_router(queue, _check_token, _find, read_limited))
 async def create_job(audio: UploadFile = File(...), lyrics: str = Form(""), style: str = Form("karaoke"),
                      background: str = Form("gradient"), clip_start: str = Form(""), clip_end: str = Form(""),
                      cuts: str = Form(""), background_image: UploadFile | None = File(None),
-                     video_format: str = Form("vertical", alias="format"), confirm: bool = Form(False),
+                     background_image_tiktok: UploadFile | None = File(None), video_format: str = Form("vertical", alias="format"),
+                     confirm: bool = Form(False),
                      draft: str = Form("")) -> dict:
     if not confirm:
         raise HTTPException(400, "confirme que a música é sua ou que você tem autorização para usá-la")
@@ -119,9 +121,10 @@ async def create_job(audio: UploadFile = File(...), lyrics: str = Form(""), styl
         raise HTTPException(400, "use trecho ou cortes, não os dois")
     data = await read_limited(audio, MAX_VIDEO_BYTES if name.endswith(".mp4") else MAX_BYTES)
     if name.endswith(".mp4"):
-        return create_from_video(queue, data, audio.filename or "musica.mp4", lyrics, style, background, clip, CUTS[cuts],
-                                 video_format, texts)
+        return create_from_video(queue, data, audio.filename or "musica.mp4", lyrics, style, background, clip, CUTS[cuts], video_format, texts)
     job = queue.create(audio.filename or "musica.mp3", data, lyrics, style, background, clip, CUTS[cuts], image, video_format, texts)
+    if background == "image" and background_image_tiktok and background_image_tiktok.filename:  # imagem 9:16 do Full
+        add_tiktok_image(job, await read_limited(background_image_tiktok, MAX_IMAGE_BYTES), background_image_tiktok.filename)
     return {"id": job.id}
 
 
