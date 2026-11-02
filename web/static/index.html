@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Figtree:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=14">
+  <link rel="stylesheet" href="style.css?v=15">
   <link rel="stylesheet" href="v3.css?v=1">
 </head>
 <body>
@@ -111,6 +111,10 @@
       <div class="image-field">
         <label for="background_image">Imagem de fundo (JPG ou PNG, até 10 MB)</label>
         <input type="file" id="background_image" name="background_image" accept=".jpg,.jpeg,.png,image/jpeg,image/png" aria-describedby="image-hint">
+        <div class="image-full">
+          <label for="background_image_tiktok">Imagem do TikTok (9:16); a de cima vale para o YouTube (16:9)</label>
+          <input type="file" id="background_image_tiktok" name="background_image_tiktok" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+        </div>
         <p class="hint" id="image-hint">Use uma imagem de pelo menos 1080 px de largura: vertical para o formato 9:16, horizontal para o 16:9. Você precisa ter o direito de usá-la.</p>
       </div>
 
@@ -203,7 +207,7 @@
 
 <script src="app.js?v=8"></script>
 <script src="entrega.js?v=3"></script>
-<script src="presets.js?v=2"></script>
+<script src="presets.js?v=3"></script>
 <script src="library.js?v=3"></script>
 <script src="letra-auto.js?v=1"></script>
 <script src="forms.js?v=1"></script>

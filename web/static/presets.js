@@ -35,7 +35,7 @@ presetBox.addEventListener("change", (event) => choose(event.target.value));
 
 // mudar qualquer campo na mão volta para "Personalizado" (valor mudado por código não dispara "change")
 form.addEventListener("change", (event) => {
-  if (!["style", "format", "background", "cuts"].includes(event.target.name)) return; // letra e MP3 não mudam o preset
+  if (!["style", "format", "cuts"].includes(event.target.name)) return; // fundo e letra não mudam o preset (o Full pede imagem própria)
   presetNext = null;
   form.elements["preset"].value = "personalizado";
   document.getElementById("preset-hint").textContent = PRESETS.personalizado.hint;
