@@ -34,14 +34,16 @@ def test_opcoes_de_radio_batem_com_o_que_o_servidor_aceita():
         return re.findall(rf'<input type="radio" id="[^"]+" name="{name}" value="([^"]*)"', HTML)
 
     assert set(values("style")) == STYLES
-    assert set(values("background")) == BACKGROUNDS
+    # a página mostra só os fundos que faz sentido escolher; o servidor aceita todos (os animados ficaram de fora de propósito)
+    assert set(values("background")) <= BACKGROUNDS
+    assert set(values("background")) == {"solid", "image", "video"}
     assert set(values("cuts")) == set(CUTS)
     assert set(values("format")) == {"vertical", "horizontal"}
 
 
 def test_cada_grupo_de_radio_comeca_com_uma_opcao_marcada():
     checked = re.findall(r'<input type="radio" id="[^"]+" name="(\w+)" value="([^"]*)" checked>', HTML)
-    assert sorted(checked) == [("background", "gradient"), ("cuts", ""), ("format", "vertical"), ("style", "karaoke")]
+    assert sorted(checked) == [("background", "image"), ("cuts", ""), ("format", "vertical"), ("style", "karaoke")]
 
 
 def test_pagina_tem_favicon_fontes_e_esquema_de_cores():

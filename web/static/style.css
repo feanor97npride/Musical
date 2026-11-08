@@ -257,9 +257,6 @@ form h2::before { counter-increment: secao; content: counter(secao); color: var(
 main:has(#format-horizontal:checked) .mock { aspect-ratio: 16 / 9; inline-size: 100%; }
 main:has(#style-highlight:checked) .mock-text .on { color: var(--accent-ink); background: var(--accent); border-radius: 6px; padding: 0 6px; text-shadow: none; }
 main:has(#style-oneword:checked) .mock-text span:not(.on) { display: none; }
-main:has(#bg-aurora:checked) .mock { --thumb: var(--thumb-aurora); }
-main:has(#bg-aurora-gl:checked) .mock { --thumb: var(--thumb-aurora-gl); }
-main:has(#bg-sunrise:checked) .mock { --thumb: var(--thumb-sunrise); }
 main:has(#bg-solid:checked) .mock { --thumb: var(--thumb-solid); }
 main:has(#bg-image:checked) .mock { --thumb: var(--thumb-solid); }
 
