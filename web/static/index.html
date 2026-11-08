@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Figtree:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=16">
-  <link rel="stylesheet" href="v3.css?v=1">
+  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="v3.css?v=3">
 </head>
 <body>
 <main>
@@ -192,6 +192,13 @@
     <p class="hint" id="history-status" aria-live="polite"></p>
     <ul id="history-list"></ul>
   </section>
+
+  <section class="gallery" aria-labelledby="gallery-title">
+    <h2 id="gallery-title">Vídeos prontos</h2>
+    <p class="hint" id="gallery-status" aria-live="polite"></p>
+    <button type="button" id="gallery-refresh">Atualizar lista</button>
+    <ul id="gallery-list"></ul>
+  </section>
 </main>
 
 <footer class="footer">
@@ -208,6 +215,7 @@
 <script src="letra-auto.js?v=1"></script>
 <script src="forms.js?v=1"></script>
 <script src="lyrics.js?v=4"></script>
+<script src="galeria.js?v=1"></script>
 <script src="trecho.js?v=1"></script>
 </body>
 </html>

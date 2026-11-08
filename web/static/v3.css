@@ -15,7 +15,7 @@
 form { background: none; border: 0; border-radius: 0; padding: 0; display: grid; gap: 28px; }
 form .col-left { display: flex; flex-direction: column; gap: 28px; }
 form section, form section + section, form .col-left section + section,
-#library, .side-empty, .result, .posting, .history {
+#library, .side-empty, .result, .posting, .history, .gallery {
   background: var(--surface); border: 0; border-radius: 22px; padding: 24px; margin: 0;
   box-shadow: inset 0 1px 0 var(--hl), var(--ring);
 }
@@ -113,5 +113,6 @@ form fieldset.choices, form fieldset.pair { margin-block-start: 24px; }
   .result { grid-area: 2 / 3 / 3 / 4; }
   .posting { grid-area: 3 / 3 / 4 / 4; }
   .history { grid-area: 4 / 3 / 5 / 4; }
+  .gallery { grid-area: 6 / 1 / 7 / 4; } /* embaixo de tudo, com o formulário e a prévia acima */
   .choice:has(input[name="background"])::before { block-size: 120px; }
 }

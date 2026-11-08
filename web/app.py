@@ -17,6 +17,8 @@ from web import history
 from web.automacao import start_automation
 from web.biblioteca import build_router
 from web.delivery import deliver_ready
+from web.galeria import build_router as galeria_router
+from web.historico_rotas import build_router as historico_router
 from web.jobs import Job, JobQueue, QueueFull
 from web.letra import build_router as letra_router
 from web.limites import MAX_BYTES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, check_request_size, read_limited
@@ -89,6 +91,8 @@ def _check_options(style: str, background: str, cuts: str, video_format: str) ->
 
 app.include_router(build_router(queue, _check_token, _check_options, CUTS))
 app.include_router(letra_router(queue, _check_token, _find, read_limited))
+app.include_router(historico_router(_check_token))
+app.include_router(galeria_router(queue, _check_token))
 
 
 @app.post("/jobs", dependencies=[Depends(_check_token)])
@@ -177,25 +181,6 @@ def create_lyrics(context: str = Form("")) -> dict:
     except RuntimeError as error:
         raise HTTPException(503, str(error))
     return history.add(context, draft)  # a letra gerada fica no histórico, para não se perder
-
-
-@app.get("/historico", dependencies=[Depends(_check_token)])
-def history_list() -> list[dict]:
-    return history.list_items()
-
-
-@app.get("/historico/{item_id}", dependencies=[Depends(_check_token)])
-def history_get(item_id: str) -> dict:
-    item = history.get(item_id)
-    if item is None:
-        raise HTTPException(404, "item não encontrado no histórico")
-    return item
-
-
-@app.delete("/historico/{item_id}", dependencies=[Depends(_check_token)], status_code=204)
-def history_delete(item_id: str) -> None:
-    if not history.remove(item_id):
-        raise HTTPException(404, "item não encontrado no histórico")
 
 
 app.mount("/", StaticFiles(directory=STATIC, html=True), name="static")
