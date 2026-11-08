@@ -13,7 +13,7 @@ from dotenv import load_dotenv
 from engine import align, image, separate, theme
 from engine.audio import beats, duration
 from engine.cuts import plan_cuts
-from engine.export import export_all
+from engine.cover import export_with_cover
 from engine.lyrics import flat_text, read_lyrics_file, unknown_markers
 from engine.names import make_slug, variant_name
 from engine.props import BACKGROUNDS, SUBTITLE_STYLES, build_props, parse_clip
@@ -96,7 +96,8 @@ def _props(job: Job) -> str | None:
         background = job.args.background_image
     else:
         background = image.ensure_background(job.out, job.args.background_image, job.args.force, job.args.format) if job.args.background == "image" else None
-    props = build_props(job.song, job.args.audio, job.args.style, job.args.background, job.args.clip, background_image=background, fmt=job.args.format)
+    title = getattr(job.args, "title", None) or job.args.audio.stem.replace("_", " ").strip()  # sem título, o nome do MP3
+    props = build_props(job.song, job.args.audio, job.args.style, job.args.background, job.args.clip, background_image=background, fmt=job.args.format, title=title)
     job.new_props = json.dumps(props, ensure_ascii=False, indent=2)
     return None
 
@@ -145,7 +146,7 @@ def run(args: argparse.Namespace) -> int:
         run_step(6, label, lambda: render_all(jobs))
         for item in jobs:
             print(f"vídeo: {item.video}")  # antes da exportação: um erro nela não esconde onde está o vídeo
-        run_step(7, "Exportando para postar", lambda: export_all(args, [(item.video, item.variant) for item in jobs]))
+        run_step(7, "Exportando para postar", lambda: export_with_cover(args, [(item.video, item.variant, item.props, item.args.clip) for item in jobs]))
     except StepError as error:
         print(f"erro: {error}", file=sys.stderr)
         return 1
@@ -186,6 +187,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Gera o vídeo a partir de MP3 + letra", parents=[build_options()])
     parser.add_argument("--audio", type=Path, required=True)
     parser.add_argument("--lyrics", type=Path, required=True)
+    parser.add_argument("--title", default=None, help="título mostrado no começo do vídeo e na capa (padrão: nome do MP3)")
     args = parser.parse_args(argv)
     check_options(parser, args)
     return run(args)

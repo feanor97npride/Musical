@@ -47,7 +47,10 @@ def build_pack(job: Job) -> Path:
         tmp = job.folder / "pacote.zip.tmp"
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED) as archive:  # MP4 já é comprimido: sem compactar é mais rápido
             for video, name in zip(job.ready_videos, names):
-                archive.write(exported_path(video, job.audio), arcname=name)
+                copy = exported_path(video, job.audio)
+                archive.write(copy, arcname=name)
+                if copy.with_suffix(".jpg").exists():  # capa com o mesmo nome da parte
+                    archive.write(copy.with_suffix(".jpg"), arcname=Path(name).with_suffix(".jpg").name)
             # BOM: o Bloco de Notas do Windows lê os acentos corretamente
             archive.writestr("postar.txt", parts_text(names, song_of(job), job.draft).encode("utf-8-sig"))
         os.replace(tmp, zip_path)

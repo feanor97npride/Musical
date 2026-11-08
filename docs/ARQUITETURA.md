@@ -156,6 +156,8 @@ Regras que `validate_song()` verifica:
 - `audioFile` é relativo a `renderer/public/`.
 - `backgroundFile` só existe com `style.background` = `image`: é a imagem enviada pelo usuário, cortada no centro (9:16, ou 16:9 com `format` horizontal) e copiada para `renderer/public/bg/` (relativo a `renderer/public/`).
 - `format` (opcional) = `"horizontal"` para 16:9 (1920x1080), para o YouTube. Ausente = vertical 9:16 (1080x1920), como antes; por isso os `props.json` verticais não mudam.
+- `title` (opcional, string) = nome mostrado no alto da tela nos 3 primeiros segundos do vídeo (some devagar) e fixo na capa. Vem do `--title` (título da IA, ou nome do MP3 com `_` virando espaço). Ausente = sem título, como nos props antigos.
+- Capa: a composição `Capa` (mesmo props) renderiza um quadro com fundo e título, sem legenda. `npm run still -- <props.json> <saida.jpg> <quadro>` gera o quadro; o quadro é o meio do primeiro refrão (`engine/cover.py`, `cover_frame`), dentro do trecho quando há `clip`. Sai em `para-postar/<nome>.jpg` ao lado do MP4 e entra no `pacote.zip` e na pasta do Drive com o mesmo nome da parte.
 - `style.subtitle` ∈ {`highlight`, `oneword`, `karaoke`}; `style.background` ∈ {`solid`, `gradient`, `aurora`, `aurora-gl`, `sunrise`, `image`}. `image` usa a imagem enviada pelo usuário, cortada no centro para 1080x1920 em `output/<slug>/background.jpg` (refeita só quando a imagem muda); zoom e deslocamento suave, com sobreposição escura para a legenda. `aurora-gl` é a mesma aurora desenhada por um shader WebGL (three.js): visual igual, custo de render maior (ver `docs/TESTES.md`).
 - `clip` pode ser `null` (música inteira). Com `clip`, o vídeo começa em `clip.start` e o tempo das legendas é deslocado de acordo.
 

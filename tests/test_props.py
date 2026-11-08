@@ -129,3 +129,9 @@ def test_formato_vertical_nao_muda_o_props(files):
     song, audio, public = files
     props = build_props(song, audio, "karaoke", "solid", None, public_audio=public)
     assert "format" not in props
+
+
+def test_titulo_entra_no_props_e_sem_titulo_nao_aparece(files):
+    song, audio, public = files
+    assert build_props(song, audio, public_audio=public, title="Tua Presença")["title"] == "Tua Presença"
+    assert "title" not in build_props(song, audio, public_audio=public)

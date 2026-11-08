@@ -66,3 +66,10 @@ def test_falha_na_copia_nao_derruba_a_fila(tmp_path, caplog):
     queue.on_ready = sem_disco
     queue._deliver(job_pronto(tmp_path))  # não pode levantar: o job continua pronto no PC
     assert "pasta do Drive" in caplog.text
+
+
+def test_entrega_copia_a_capa_junto_da_parte(tmp_path):
+    job = job_pronto(tmp_path)
+    exported_path(job.video, job.audio).with_suffix(".jpg").write_bytes(b"capa")
+    dest = delivery.deliver(job, tmp_path / "saida")
+    assert (dest / part_name(job.audio, 1, 1).replace(".mp4", ".jpg")).read_bytes() == b"capa"

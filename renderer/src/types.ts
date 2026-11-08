@@ -38,6 +38,7 @@ export type LyricProps = {
   backgroundFile?: string; // caminho da imagem ou do vídeo enviado, dentro de public/ (com background "image" ou "video")
   backgroundKind?: "image" | "video"; // o que o arquivo é, para o renderer escolher o componente
   format?: "vertical" | "horizontal"; // ausente = vertical
+  title?: string; // nome mostrado no começo do vídeo e na capa; ausente = sem título
   clip: Clip | null;
 };
 

@@ -73,7 +73,7 @@ def test_run_com_cortes_renderiza_todos_numa_chamada(tmp_path, monkeypatch, expo
     rendered = []
     monkeypatch.setattr(pipeline, "render_all", lambda jobs: rendered.append([job.video.name for job in jobs]))
     exportados = []
-    monkeypatch.setattr(pipeline, "export_all", lambda args, videos: exportados.append(videos))
+    monkeypatch.setattr(pipeline, "export_with_cover", lambda args, items: exportados.append(items))
     args = argparse.Namespace(audio=audio, lyrics=lyrics, style="karaoke", background="gradient", clip=None, format="vertical",
                               cuts=30.0, no_separate=False, skip_theme=False, force=False, model="small", language="pt",
                               export=exportar)
@@ -82,7 +82,7 @@ def test_run_com_cortes_renderiza_todos_numa_chamada(tmp_path, monkeypatch, expo
     assert len(esperados) == 3
     assert rendered == [esperados]  # um lote com os três cortes
     variantes = [pipeline.variant_name("karaoke", "gradient", clip) for clip in plan_cuts(data, 30.0)]
-    assert [variant for _, variant in exportados[0]] == variantes  # a exportação recebe um vídeo por corte
+    assert [variant for _, variant, _, _ in exportados[0]] == variantes  # a exportação recebe um vídeo por corte
 
 
 def test_cortes_recusa_zero_e_combinacao_com_clip():

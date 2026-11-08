@@ -1,5 +1,6 @@
 // Raiz do Remotion: registra a composição LyricVideo, com duração vinda do clip ou do áudio.
 import { CalculateMetadataFunction, Composition } from "remotion";
+import { Cover } from "./Cover";
 import { LyricVideo } from "./LyricVideo";
 import { sizeFor } from "./size";
 import type { LyricProps } from "./types";
@@ -20,14 +21,26 @@ const placeholder: LyricProps = {
 };
 
 export const RemotionRoot: React.FC = () => (
-  <Composition
-    id="LyricVideo"
-    component={LyricVideo}
-    durationInFrames={FPS}
-    fps={FPS}
-    width={1080}
-    height={1920}
-    defaultProps={placeholder}
-    calculateMetadata={calculateMetadata}
-  />
+  <>
+    <Composition
+      id="LyricVideo"
+      component={LyricVideo}
+      durationInFrames={FPS}
+      fps={FPS}
+      width={1080}
+      height={1920}
+      defaultProps={placeholder}
+      calculateMetadata={calculateMetadata}
+    />
+    <Composition
+      id="Capa"
+      component={Cover}
+      durationInFrames={FPS}
+      fps={FPS}
+      width={1080}
+      height={1920}
+      defaultProps={placeholder}
+      calculateMetadata={calculateMetadata}
+    />
+  </>
 );

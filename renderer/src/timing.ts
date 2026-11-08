@@ -50,5 +50,11 @@ export const chorusWeight = (lines: Line[], t: number): number => {
   return nearest === Infinity ? 0 : clamp01(1 - nearest / CHORUS_RAMP);
 };
 
+export const TITLE_SECONDS = 3; // tempo que o título fica na tela, contado do começo do vídeo
+const TITLE_FADE = 0.5; // segundos de entrada e saída do título
+
+// Opacidade do título em t segundos do começo do vídeo (não da música): entra, fica e some.
+export const titleAlpha = (t: number): number => clamp01(Math.min(t / TITLE_FADE, (TITLE_SECONDS - t) / TITLE_FADE));
+
 // Fator de brilho do fundo: sobe com o pulso da batida e com a intensidade do refrão.
 export const lightFactor = (pulse: number, intensity: number): number => (1 + pulse) * (1 + 0.12 * intensity);

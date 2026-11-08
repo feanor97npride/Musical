@@ -31,9 +31,10 @@
     "studio": "remotion studio src/index.ts",
     "render": "node scripts/render.mjs",
     "render-batch": "node scripts/render-batch.mjs",
-    "test": "node --experimental-strip-types test/timing.test.ts && node --experimental-strip-types test/motion.test.ts && node --experimental-strip-types test/sun.test.ts && node --experimental-strip-types test/image.test.ts && node --experimental-strip-types test/size.test.ts && node --experimental-strip-types test/fit.test.ts",
+    "test": "node --experimental-strip-types test/timing.test.ts && node --experimental-strip-types test/motion.test.ts && node --experimental-strip-types test/sun.test.ts && node --experimental-strip-types test/image.test.ts && node --experimental-strip-types test/size.test.ts && node --experimental-strip-types test/fit.test.ts && node --experimental-strip-types test/title.test.ts",
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
-    "lint": "eslint src && tsc"
+    "lint": "eslint src && tsc",
+    "still": "node scripts/still.mjs"
   }
 }

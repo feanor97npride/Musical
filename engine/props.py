@@ -18,7 +18,8 @@ BACKGROUNDS = {"solid", "gradient", "aurora", "aurora-gl", "sunrise", "image", "
 
 def build_props(song_path: Path, audio_path: Path, subtitle: str = "highlight", background: str = "gradient",
                 clip: tuple[float, float] | None = None, public_audio: Path = PUBLIC_AUDIO,
-                background_image: Path | None = None, public_bg: Path = PUBLIC_BG, fmt: str = "vertical") -> dict:
+                background_image: Path | None = None, public_bg: Path = PUBLIC_BG, fmt: str = "vertical",
+                title: str | None = None) -> dict:
     song = json.loads(song_path.read_text(encoding="utf-8"))
     errors = validate_song(song)
     if errors:
@@ -42,6 +43,8 @@ def build_props(song_path: Path, audio_path: Path, subtitle: str = "highlight", 
     }
     if fmt == "horizontal":
         props["format"] = "horizontal"  # ausente = vertical, para os props antigos continuarem iguais
+    if title:
+        props["title"] = title  # ausente = sem título na tela (props antigos)
     if background in ("image", "video"):
         # a pasta da música (output/<slug>) dá um nome único ao arquivo no renderer; 16:9 leva sufixo próprio
         suffix = "-16x9" if fmt == "horizontal" else ""

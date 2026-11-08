@@ -6,13 +6,14 @@ import { Highlight } from "./subtitles/Highlight";
 import { Karaoke } from "./subtitles/Karaoke";
 import { Motion } from "./subtitles/Motion";
 import { OneWord } from "./subtitles/OneWord";
-import { activeLine, activeWordIndex, beatPulse, chorusWeight } from "./timing";
+import { TitleCard } from "./TitleCard";
+import { activeLine, activeWordIndex, beatPulse, chorusWeight, titleAlpha } from "./timing";
 import type { LyricProps } from "./types";
 
 const SUBTITLES = { highlight: Highlight, oneword: OneWord, karaoke: Karaoke };
-const DEFAULT_PALETTE = ["#111111", "#1B1B3A", "#3A1F4A"];
+export const DEFAULT_PALETTE = ["#111111", "#1B1B3A", "#3A1F4A"];
 
-export const LyricVideo: React.FC<LyricProps> = ({ song, audioFile, style, backgroundFile, clip }) => {
+export const LyricVideo: React.FC<LyricProps> = ({ song, audioFile, style, backgroundFile, clip, title }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const t = (clip ? clip.start : 0) + frame / fps; // tempo da música, não do vídeo
@@ -41,6 +42,7 @@ export const LyricVideo: React.FC<LyricProps> = ({ song, audioFile, style, backg
       <Motion line={line} t={t} intensity={intensity}>
         <Subtitle line={line} current={current} t={t} font={fontFor(song.theme?.font)} />
       </Motion>
+      {title && <TitleCard title={title} font={fontFor(song.theme?.font)} alpha={titleAlpha(frame / fps)} />}
     </AbsoluteFill>
   );
 };

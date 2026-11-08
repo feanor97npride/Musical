@@ -14,7 +14,10 @@ def deliver(job: Job, root: Path) -> Path:
     dest = root / job.library_name
     dest.mkdir(parents=True, exist_ok=True)
     for video, name in zip(job.ready_videos, names):
-        shutil.copyfile(exported_path(video, job.audio), dest / name)
+        copy = exported_path(video, job.audio)
+        shutil.copyfile(copy, dest / name)
+        if copy.with_suffix(".jpg").exists():  # capa junto da parte, com o mesmo nome
+            shutil.copyfile(copy.with_suffix(".jpg"), dest / Path(name).with_suffix(".jpg").name)
     # o atalho full entrega os dois formatos na mesma pasta: o 16:9 não pode sobrescrever o texto do 9:16
     text_name = "postar-16x9.txt" if job.format == "horizontal" else "postar.txt"
     (dest / text_name).write_text(parts_text(names, song_of(job), job.draft), encoding="utf-8-sig")
