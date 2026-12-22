@@ -2,12 +2,13 @@
 import io
 
 import docx
+import httpx
 import pytest
 from PIL import Image
 
 from engine import generate, media_api
 from engine.lyrics import parse_lyrics, unknown_markers
-from engine.songbook import eligible, parse_docx, title_key
+from engine.songbook import Song, eligible, parse_docx, title_key
 from web import drive_auto
 
 
@@ -40,13 +41,13 @@ def test_so_escolhe_letra_livre_com_titulo_unico(ambiente):
     assert [song.title for song in free] == ["Fruto que Permanece"]
     text = free[0].lyrics_text()
     assert unknown_markers(text) == [] and [line["section"] for line in parse_lyrics(text)] == ["verse", "chorus"]
-    assert media_api.music_request(free[0])["bpm"] == 72
+    assert "72 bpm" in media_api.music_request(free[0])["prompt"]
     assert eligible(parse_docx(ambiente[0]), {title_key("Fruto que Permanece")}) == []
 
 
 def test_falha_na_capa_nao_paga_a_musica_de_novo(ambiente, monkeypatch):
     paid = []
-    monkeypatch.setattr(media_api, "generate_music", lambda song: paid.append(song.title) or b"mp3")
+    monkeypatch.setattr(media_api, "generate_music", lambda song, task_file: paid.append(song.title) or b"mp3")
 
     def sem_saldo(song, ratio):
         raise RuntimeError("sem saldo")
@@ -73,3 +74,29 @@ def test_drive_usa_a_imagem_vertical_no_video_vertical(tmp_path):
     drive_auto.create_jobs(queue, tmp_path, "Musica", "full")
     assert [(args[8], args[7][0]) for args in created] == [("horizontal", b"wide"), ("vertical", b"tall")]
     assert "capa-9x16.jpg" in drive_auto.signature(folder)
+
+
+def test_treblo_nao_paga_de_novo_se_a_espera_estourar(tmp_path, monkeypatch):
+    posts, status = [], ["PENDING"]
+
+    def answer(request):
+        if request.method == "POST":
+            posts.append(request.url.path)
+            return httpx.Response(200, json={"task_id": "abc"})
+        if "/status/" in request.url.path:
+            return httpx.Response(200, json=status[0])
+        return httpx.Response(200, json={"song_paths": ["https://cdn.exemplo/a.mp3"]})
+
+    client = httpx.Client
+    monkeypatch.setattr(media_api.httpx, "Client",
+                        lambda **kw: client(transport=httpx.MockTransport(answer), **kw))
+    monkeypatch.setattr(media_api.httpx, "get", lambda url, **kw: httpx.Response(200, content=b"mp3"))
+    monkeypatch.setattr(media_api, "POLLS", 2)
+    monkeypatch.setattr(media_api, "PAUSE", 0)
+    monkeypatch.setenv("TREBLO_API_KEY", "teste")
+    song, task = Song("T", False, lines=["verso"]), tmp_path / "musica.task"
+    with pytest.raises(RuntimeError):
+        media_api.generate_music(song, task)
+    status[0] = "SUCCESS"
+    assert media_api.generate_music(song, task) == b"mp3"
+    assert posts == ["/v1/generations/v3"]

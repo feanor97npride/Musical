@@ -1,11 +1,11 @@
 # Gerador noturno
 
-Pega a próxima letra livre do `.docx`, gera a música (Sonauto, pelo fal), as capas 16:9 e 9:16 (OpenAI) e a miniatura,
+Pega a próxima letra livre do `.docx`, gera a música (Treblo, o antigo Sonauto), as capas 16:9 e 9:16 (OpenAI) e a miniatura,
 e deixa uma subpasta na entrada do Drive. O Drive automático do Musical faz o vídeo.
 
 ## Preparar (uma vez)
 1. `.venv\Scripts\pip install -r requirements.txt`
-2. No `.env`: `FAL_KEY`, `OPENAI_API_KEY`, `LYRICS_DOCX`, `DRIVE_INPUT_DIR`, `DRIVE_AUTO=1` (modelo em `.env.example`).
+2. No `.env`: `TREBLO_API_KEY`, `OPENAI_API_KEY`, `LYRICS_DOCX`, `DRIVE_INPUT_DIR`, `DRIVE_AUTO=1` (modelo em `.env.example`).
 3. `.venv\Scripts\python -m engine.generate --simular` mostra a próxima música sem gastar.
 
 ## Usar

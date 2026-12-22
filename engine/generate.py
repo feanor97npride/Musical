@@ -40,7 +40,7 @@ def build(song: Song) -> Path:
     work = WORK / title_key(song.title).replace(" ", "-")[:80]
     work.mkdir(parents=True, exist_ok=True)
     steps = [("letra.txt", lambda: song.lyrics_text().encode("utf-8")),
-             ("musica.mp3", lambda: media_api.generate_music(song)),
+             ("musica.mp3", lambda: media_api.generate_music(song, work / "musica.task")),
              ("capa-16x9.jpg", lambda: media_api.generate_image(song, "16x9")),
              ("capa-9x16.jpg", lambda: media_api.generate_image(song, "9x16"))]
     for name, make in steps:
