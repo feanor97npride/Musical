@@ -34,11 +34,20 @@ def song_paths(folder: Path) -> list[Path] | None:
     return [mp3, *images[:1]]
 
 
+def vertical_image(folder: Path) -> Path | None:
+    """Imagem 9:16 opcional (nome terminado em "9x16"), usada no vídeo vertical no lugar da primeira."""
+    return next((path for path in sorted(folder.iterdir())
+                 if path.suffix.lower() in IMAGE_SUFFIXES and path.stem.lower().endswith("9x16")), None)
+
+
 def signature(folder: Path) -> str | None:
     """Nome, tamanho e data de cada arquivo da música. None se a pasta não é uma música válida ou há arquivo vazio."""
     files = song_paths(folder)
     if files is None:
         return None
+    tall = vertical_image(folder)
+    if tall and tall not in files:
+        files = [*files, tall]
     parts = []
     for path in files:
         stat = path.stat()
@@ -79,8 +88,13 @@ def create_jobs(queue: JobQueue, root: Path, name: str, preset: str) -> None:
     if not lyrics.strip():
         raise ValueError("a letra da pasta está vazia")
     background = "image" if image else "gradient"
+    tall = vertical_image(root / name)
+    if tall and tall.stat().st_size > limites.MAX_IMAGE_BYTES:
+        raise ValueError("a imagem 9:16 passa do limite de tamanho")
+    tall_image = (tall.read_bytes(), tall.suffix.lower()) if tall else None
     for video_format, cuts in PRESETS[preset]:
-        queue.create(f"{name}.mp3", audio, lyrics, "karaoke", background, None, cuts, image, video_format, library_name=name)
+        picture = tall_image if video_format == "vertical" and tall_image else image
+        queue.create(f"{name}.mp3", audio, lyrics, "karaoke", background, None, cuts, picture, video_format, library_name=name)
 
 
 def start_transcription(queue: JobQueue, root: Path, name: str, sig: str, transcribing: dict) -> None:

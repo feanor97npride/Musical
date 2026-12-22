@@ -6,7 +6,7 @@ Ferramenta (CLI + web simples) que recebe um MP3 e a letra da música e gera um 
 Pipeline: MP3 + letra → separação de vocais (Demucs) → alinhamento forçado (stable-ts) → `song.json` → tema via Claude API → render (Remotion) → MP4.
 
 ## Estado atual
-- **Fase atual:** MVP concluído (F6: web mínima com FastAPI). Plano 6 (automações): Fases A, B e C concluídas; Fase D (postagem pela API) pausada. Planos 8 e 10 a 23 (letra por IA, visual, layout, progresso, cache, segurança, formato 16:9, imagem enviada, cortes em ZIP, histórico de letras e pacote para postar) concluídos e publicados. Depois: biblioteca do Google Drive (entrada e saída), letra pelo áudio, fila e site endurecidos, motor com cache de voz por áudio, render em 25 fps, redesign V3 do site, Drive automático (inclusive sem TXT) e aviso no Telegram  <!-- atualize esta linha ao concluir cada fase -->
+- **Fase atual:** MVP concluído (F6: web mínima com FastAPI). Plano 6 (automações): Fases A, B e C concluídas; Fase D (postagem pela API) pausada. Planos 8 e 10 a 23 (letra por IA, visual, layout, progresso, cache, segurança, formato 16:9, imagem enviada, cortes em ZIP, histórico de letras e pacote para postar) concluídos e publicados. Depois: biblioteca do Google Drive (entrada e saída), letra pelo áudio, fila e site endurecidos, motor com cache de voz por áudio, render em 25 fps, redesign V3 do site, Drive automático (inclusive sem TXT) e aviso no Telegram. Gerador noturno (letra, música, capas e pasta no Drive): código e testes prontos, ainda sem chamada real às APIs  <!-- atualize esta linha ao concluir cada fase -->
 - Escopo e critérios de aceite: `docs/ESCOPO.md`
 - Contratos de dados, pastas e CLI: `docs/ARQUITETURA.md`
 - Prompts de cada fase: `docs/PROMPTS.md`
@@ -41,6 +41,7 @@ Passam a existir conforme as fases avançam. Quando um comando mudar, atualize e
 - Web: `uvicorn web.app:app --reload`
 - Iniciar tudo (Windows): duplo clique em `iniciar.bat`, ou `python -m web.launcher` (liga servidor e túnel e abre o site)
 - Criar atalho na Área de Trabalho (Windows): `python -m web.launcher --criar-atalho`
+- Gerador noturno (letra livre → música, capas e pasta no Drive; ver `docs/GERADOR.md`): `python -m engine.generate` (`--simular` não gasta)
 - Testes: `pytest`
 
 ## Convenções

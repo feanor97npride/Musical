@@ -8,3 +8,5 @@ python-multipart
 python-dotenv
 pytest
 httpx
+python-docx
+pillow
