@@ -1,5 +1,6 @@
 .venv/
 node_modules/
+youtube_client.json
 .env
 samples/*.mp3
 samples/*.wav

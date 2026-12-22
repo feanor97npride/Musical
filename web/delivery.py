@@ -1,12 +1,29 @@
 # Entrega para a pasta de saída do Drive (sincronizada no PC): uma subpasta por música, com os MP4 e o postar.txt.
+import logging
 import os
 import shutil
 from pathlib import Path
 
+from engine import publish
 from engine.export import exported_path
 from engine.posting import parts_text
 from web.jobs import Job
 from web.pacote import part_names, song_of
+
+logger = logging.getLogger(__name__)
+
+
+def queue_youtube(job: Job) -> None:
+    """Põe os vídeos na fila do YouTube e, com YOUTUBE_AUTO=1, já envia. Falha aqui não atrapalha o resto."""
+    inbox = os.environ.get("DRIVE_INPUT_DIR", "").strip()
+    thumbnail = Path(inbox) / job.library_name / "miniatura.jpg" if inbox else None
+    try:
+        publish.add(job.library_name, [exported_path(video, job.audio) for video in job.ready_videos],
+                    job.format == "vertical", job.lyrics.read_text(encoding="utf-8"), thumbnail)
+        if publish.auto_enabled():
+            publish.publish_pending()
+    except Exception:
+        logger.exception("não consegui enviar ao YouTube; rode publicar.bat para tentar de novo")
 
 
 def deliver(job: Job, root: Path) -> Path:
@@ -26,6 +43,8 @@ def deliver(job: Job, root: Path) -> Path:
 
 def deliver_ready(job: Job) -> None:
     """Chamado pela fila quando um job termina bem. Só músicas da pasta do Drive, e só com DRIVE_OUTPUT_DIR preenchido."""
+    if job.library_name:
+        queue_youtube(job)
     root = os.environ.get("DRIVE_OUTPUT_DIR", "").strip()
     if job.library_name and root:
         if not Path(root).is_dir():  # sem a checagem, mkdir criaria a árvore dentro de um Drive desligado

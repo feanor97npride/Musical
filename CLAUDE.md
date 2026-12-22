@@ -42,6 +42,7 @@ Passam a existir conforme as fases avançam. Quando um comando mudar, atualize e
 - Iniciar tudo (Windows): duplo clique em `iniciar.bat`, ou `python -m web.launcher` (liga servidor e túnel e abre o site)
 - Criar atalho na Área de Trabalho (Windows): `python -m web.launcher --criar-atalho`
 - Gerador noturno (letra livre → música, capas e pasta no Drive; ver `docs/GERADOR.md`): `python -m engine.generate` (`--simular` não gasta)
+- Publicar no YouTube: `python -m engine.publish [--login | --simular]` (ver `docs/YOUTUBE.md`)
 - Testes: `pytest`
 
 ## Convenções
