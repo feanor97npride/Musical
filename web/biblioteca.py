@@ -35,6 +35,8 @@ def build_router(queue: JobQueue, check_token: Callable, check_options: Callable
         if not confirm:
             raise HTTPException(400, "confirme que a música é sua ou que você tem autorização para usá-la")
         check_options(style, background, cuts_value, video_format)
+        if background == "video":  # a pasta do Drive só tem MP3: não há vídeo para usar de fundo
+            raise HTTPException(400, "músicas da pasta do Drive não têm vídeo: escolha outro fundo")
         try:
             song = load_song(library_root(), name)
         except ValueError as error:  # arquivo grande demais: recusa antes de carregar a música na memória

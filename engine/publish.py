@@ -2,19 +2,35 @@
 import argparse
 import json
 import os
-import threading
+from collections.abc import Callable
+from contextlib import AbstractContextManager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from dotenv import load_dotenv
 
-from engine import youtube, youtube_text
+from engine import publish_send, youtube, youtube_text
+from engine.locks import file_lock
 
 ROOT = youtube.ROOT
 QUEUE = ROOT / "output" / "youtube" / "fila.json"
 HOURS = {False: ("YOUTUBE_LONG_HOURS", "10:00"), True: ("YOUTUBE_SHORT_HOURS", "12:00,16:00,20:00")}
 MARGIN = timedelta(hours=1)  # folga para o YouTube processar antes da hora marcada
-LOCK = threading.Lock()
+
+
+class Busy(RuntimeError):
+    """Outro programa (ou o servidor) já está enviando."""
+
+    def __init__(self) -> None:
+        super().__init__("já há um envio em andamento; ele envia o que estiver na fila")
+
+
+def queue_lock() -> AbstractContextManager[bool]:  # curta: cada leitura e gravação da fila
+    return file_lock(QUEUE.with_name("fila.lock"))
+
+
+def send_lock(timeout: float) -> AbstractContextManager[bool]:  # longa: o envio inteiro
+    return file_lock(QUEUE.with_name("envio.lock"), timeout)
 
 
 def load() -> list[dict]:
@@ -29,14 +45,29 @@ def save(items: list[dict]) -> None:
     os.replace(tmp, QUEUE)
 
 
+def update(item: dict) -> None:
+    """Regrava só este item: o que entrou na fila durante o envio continua lá."""
+    with queue_lock():
+        items = load()
+        keys = [old["key"] for old in items]
+        if item["key"] in keys:
+            items[keys.index(item["key"])] = item
+        else:
+            items.append(item)
+        save(items)
+
+
 def add(song: str, videos: list[Path], short: bool, lyrics: str, thumbnail: Path | None) -> str | None:
     """Registra os vídeos prontos. Música (e formato) já enviada não entra de novo: devolve o aviso.
     O que ainda não saiu do PC é trocado pela versão nova, sem somar duas versões na fila."""
-    with LOCK:
+    with queue_lock():
+        with send_lock(0) as idle:  # "sending" de um programa que caiu não vale
+            sending = not idle
         items = load()
         same = [item for item in items if item["song"] == song and item["short"] == short]
         # com sessão o envio já começou; se o arquivo dele sumiu, não há como retomar e a versão nova pode entrar
-        if any(item.get("video_id") or (item.get("session") and Path(item["video"]).is_file()) for item in same):
+        if any(item.get("video_id") or (item.get("session") and Path(item["video"]).is_file())
+               or (sending and item.get("sending")) for item in same):
             shape = "os Shorts" if short else "o vídeo completo"
             return (f"aviso: {song} já foi enviada ao YouTube; {shape} novo(s) ficou(aram) só no PC, "
                     "fora da fila de publicação")
@@ -63,43 +94,70 @@ def next_slot(short: bool, taken: set[str], now: datetime) -> str:
     raise RuntimeError(f"sem horário livre: confira {name} no .env")
 
 
-def publish_pending(dry_run: bool = False) -> int:
-    """Envia o que falta, parando na primeira falha. Devolve quantos vídeos enviou (ou enviaria)."""
-    with LOCK:
-        items, sent = load(), 0
-        now = datetime.now().astimezone()
-        taken = {(item["short"], item["publish_at"]) for item in items if item.get("publish_at")}
-        for item in sorted(items, key=lambda item: item["short"]):  # o vídeo completo antes dos cortes
-            if item.get("video_id") or not Path(item["video"]).is_file():
-                continue
-            size = Path(item["video"]).stat().st_size
-            if item.get("session") and item.get("size", size) != size:  # arquivo refeito: a sessão antiga não serve
-                item.pop("session")
-            slot = item.get("publish_at") if item.get("session") else None
-            slot = slot or next_slot(item["short"], {when for short, when in taken if short == item["short"]}, now)
-            taken.add((item["short"], slot))
-            body = youtube_text.body(item["song"], item["short"], item["number"], item["lyrics"], slot)
-            local = datetime.fromisoformat(slot.replace("Z", "+00:00")).astimezone().strftime("%d/%m %H:%M")
-            sent += 1
-            if dry_run:
-                print(f"- {local}: {body['snippet']['title']}")
-                continue
+def _expired(slot: str) -> bool:
+    return datetime.fromisoformat(slot.replace("Z", "+00:00")) < datetime.now().astimezone() + MARGIN
 
-            def remember(session: str, item: dict = item, slot: str = slot, size: int = size) -> None:
-                item.update(session=session, publish_at=slot, size=size)
+
+def _slot(item: dict, items: list[dict]) -> str:
+    taken = {other["publish_at"] for other in items if other["short"] == item["short"] and other.get("publish_at")}
+    return next_slot(item["short"], taken, datetime.now().astimezone())
+
+
+def _ordered(items: list[dict]) -> list[dict]:
+    return sorted(items, key=lambda item: item["short"])  # o vídeo completo antes dos cortes
+
+
+def _preview() -> int:
+    with queue_lock():
+        items = load()
+    waiting = [item for item in _ordered(items) if not item.get("video_id") and publish_send.pending(item, True)]
+    for item in waiting:
+        if not item.get("session") or _expired(item["publish_at"]):
+            item.pop("publish_at", None)
+            item["publish_at"] = _slot(item, items)
+        title = youtube_text.body(item["song"], item["short"], item["number"], item["lyrics"],
+                                  item["publish_at"])["snippet"]["title"]
+        print(f"- {publish_send.local_time(item['publish_at'])}: {title}")
+    return len(waiting)
+
+
+def publish_pending(dry_run: bool = False, retry_rejected: bool = False,
+                    on_rejected: Callable[[dict, Exception], None] | None = None) -> int:
+    """Envia o que falta. Erro da conta ou da rede para tudo; vídeo recusado é anotado e os outros seguem."""
+    if dry_run:
+        return _preview()
+    with send_lock(1) as free:
+        if not free:
+            raise Busy()
+        sent, tried = 0, set()
+        while True:  # relê a fila a cada item: pega o que entrou durante o envio
+            with queue_lock():
+                items = load()
+                item = next((item for item in _ordered(items) if item["key"] not in tried
+                             and publish_send.pending(item, retry_rejected)), None)
+                if item is None:
+                    return sent
+                item["sending"] = True
                 save(items)
-
-            item["video_id"] = youtube.upload(Path(item["video"]), body, item.get("session"), remember)
-            item["publish_at"] = slot
-            save(items)
-            print(f"Enviado, fica público em {local}: {body['snippet']['title']}")
-            image = item.get("thumbnail")
-            if image and Path(image).is_file():
-                try:
-                    youtube.set_thumbnail(item["video_id"], Path(image))
-                except RuntimeError as error:  # canal sem telefone verificado: o vídeo já está lá
-                    print(f"Aviso: a miniatura não foi aceita ({error})")
-        return sent
+            tried.add(item["key"])
+            try:
+                if not item.get("video_id"):
+                    sent += publish_send.send_video(item, lambda one: _slot(one, items), _expired,
+                                                    lambda: update(item))
+                    update(item)
+                publish_send.send_thumbnail(item)
+            except youtube.YouTubeError as error:
+                if not error.rejects_video():
+                    raise
+                item["rejected"] = str(error)
+                for key in ("session", "publish_at", "size"):  # nada foi publicado: uma versão corrigida pode entrar
+                    item.pop(key, None)
+                print(f"O YouTube recusou {item['key']}: {error}")
+                if on_rejected:
+                    on_rejected(item, error)
+            finally:
+                item.pop("sending", None)
+                update(item)
 
 
 def auto_enabled() -> bool:
@@ -116,8 +174,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.login:
             youtube.login()
             print("Canal autorizado.")
-        elif not publish_pending(args.simular):
+        elif not publish_pending(args.simular, retry_rejected=True):
             print("Nenhum vídeo novo para enviar.")
+    except Busy as busy:
+        print(busy)
     except Exception as error:
         print(f"Erro: {error}")
         return 1

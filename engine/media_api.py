@@ -39,6 +39,14 @@ Mood: hope, worship, peace. Palette: navy blue and warm gold. No people, no face
 No text, no letters, no logos, no watermark."""
 
 
+# marcas de que a recusa é do conteúdo desta imagem, e não da conta ou da configuração
+MODERATION = ("moderation_blocked", "content_policy_violation", "safety")
+
+
+class SongRefused(RuntimeError):
+    """O problema é desta música: as outras podem ser feitas."""
+
+
 def _key(name: str) -> str:
     value = os.environ.get(name, "").strip()
     if not value:
@@ -49,6 +57,10 @@ def _key(name: str) -> str:
 def _check(response: httpx.Response, service: str) -> None:
     if response.status_code >= 400:
         raise RuntimeError(f"{service} respondeu {response.status_code}: {response.text[:300]}")
+
+
+def _refused(response: httpx.Response, service: str) -> None:
+    raise SongRefused(f"{service} recusou esta música ({response.status_code}): {response.text[:300]}")
 
 
 def music_request(song: Song) -> dict:
@@ -62,16 +74,20 @@ def _start_song(client: httpx.Client, song: Song, task_file: Path) -> str:
     if task_file.exists():
         return task_file.read_text(encoding="utf-8").strip()
     response = client.post(f"{MUSIC_URL}/v3", json=music_request(song))
+    if response.status_code in (400, 422):  # a letra ou o pedido; nada foi cobrado
+        _refused(response, "Treblo")
     _check(response, "Treblo")
     task_id = response.json()["task_id"]
     task_file.write_text(task_id, encoding="utf-8")
     return task_id
 
 
-def _wait_song(client: httpx.Client, task_id: str, task_file: Path) -> str:
+def _wait_song(client: httpx.Client, task_id: str, task_file: Path, old: bool) -> str:
     """Espera a música ficar pronta e devolve o endereço do arquivo."""
     for _ in range(POLLS):
         response = client.get(f"{MUSIC_URL}/status/{task_id}", params={"wait": 30})
+        if response.status_code == 404 and old:  # pedido antigo sumido; o arquivo fica, para não pagar sem saber
+            raise SongRefused(f"o Treblo não reconhece mais o pedido guardado; para pagar outra vez, apague {task_file}")
         _check(response, "Treblo")
         status = response.json()
         if status in ("SUCCESS", "FAILURE"):
@@ -83,14 +99,15 @@ def _wait_song(client: httpx.Client, task_id: str, task_file: Path) -> str:
     _check(result, "Treblo")
     if status == "FAILURE":
         task_file.unlink()  # música que falhou não é cobrada: a próxima tentativa pede outra
-        raise RuntimeError(f"o Treblo não gerou a música: {result.json().get('error_message')}")
+        raise SongRefused(f"o Treblo não gerou a música: {result.json().get('error_message')}")
     return result.json()["song_paths"][0]
 
 
 def generate_music(song: Song, task_file: Path) -> bytes:
     headers = {"Authorization": f"Bearer {_key('TREBLO_API_KEY')}"}
     with httpx.Client(timeout=TIMEOUT, headers=headers) as client:
-        url = _wait_song(client, _start_song(client, song, task_file), task_file)
+        old = task_file.exists()
+        url = _wait_song(client, _start_song(client, song, task_file), task_file, old)
     download = httpx.get(url, timeout=TIMEOUT, follow_redirects=True)  # sem a chave: o arquivo é de outro endereço
     _check(download, "download da música")
     return download.content
@@ -107,5 +124,7 @@ def image_request(song: Song, ratio: str) -> dict:
 def generate_image(song: Song, ratio: str) -> bytes:
     headers = {"Authorization": f"Bearer {_key('OPENAI_API_KEY')}"}
     response = httpx.post(IMAGE_URL, json=image_request(song, ratio), headers=headers, timeout=TIMEOUT)
+    if response.status_code == 400 and any(mark in response.text for mark in MODERATION):
+        _refused(response, "OpenAI")
     _check(response, "OpenAI")
     return base64.b64decode(response.json()["data"][0]["b64_json"])

@@ -1,7 +1,7 @@
 // Legenda Karaoke: o verso inteiro, com a cor avançando dentro de cada palavra.
 import { Fragment } from "react";
 import { useVideoConfig } from "remotion";
-import { fitSize } from "../fit";
+import { fitVerse } from "../fit";
 import { HIGHLIGHT, SHADOW, textStyle } from "../text";
 import { clamp01 } from "../timing";
 import type { SubtitleProps } from "../types";
@@ -9,12 +9,12 @@ import { SafeArea } from "./SafeArea";
 
 // O espaço entre as palavras é o que deixa o navegador quebrar a linha.
 // A sombra fica no pai, num filtro só: um filtro por palavra custa caro no render.
-export const Karaoke: React.FC<SubtitleProps> = ({ line, current, t, font }) => {
-  const { width } = useVideoConfig();
+export const Karaoke: React.FC<SubtitleProps> = ({ line, current, t, font, below }) => {
+  const { width, height } = useVideoConfig();
   if (!line) return null;
-  const size = fitSize(line.words.map((word) => word.text), 88, width);
+  const { size, top } = fitVerse(line.words.map((word) => word.text), width, height, below);
   return (
-    <SafeArea>
+    <SafeArea top={top}>
       <div style={{ ...textStyle(font, size), textShadow: "none", filter: SHADOW }}>
         {line.words.map((word, index) => {
           const progress =

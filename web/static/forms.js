@@ -19,4 +19,22 @@
   };
   start.addEventListener("input", checkClip);
   end.addEventListener("input", checkClip);
+
+  // "Meu vídeo" só vale com MP4 (e já vem marcado nele); a imagem só é obrigatória com "Minha imagem"
+  const audio = document.getElementById("audio");
+  const video = document.getElementById("bg-video");
+  const image = document.getElementById("bg-image");
+  const picture = document.getElementById("background_image");
+  const isMp4 = () => /\.mp4$/i.test(audio.files[0]?.name || "");
+  const checkBackground = () => {
+    video.disabled = !isMp4();
+    if (video.disabled && video.checked) image.checked = true;
+    picture.required = image.checked;
+  };
+  audio.addEventListener("change", () => {
+    if (isMp4()) video.checked = true;
+    checkBackground();
+  });
+  document.addEventListener("change", checkBackground);
+  checkBackground();
 })();

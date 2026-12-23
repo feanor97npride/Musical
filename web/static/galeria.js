@@ -52,5 +52,8 @@
   }
 
   document.getElementById("gallery-refresh").addEventListener("click", loadGallery);
+  // a senha ou o endereço podem mudar depois do primeiro carregamento: a lista tenta de novo
+  document.getElementById("token").addEventListener("change", loadGallery);
+  document.getElementById("server").addEventListener("change", loadGallery);
   loadGallery();
 })();

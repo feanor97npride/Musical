@@ -2,13 +2,14 @@
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Background } from "./backgrounds/Background";
 import { Scrim } from "./backgrounds/Scrim";
+import { titleBottom } from "./fit";
 import { fontFor } from "./fonts";
 import { Highlight } from "./subtitles/Highlight";
 import { Karaoke } from "./subtitles/Karaoke";
 import { Motion } from "./subtitles/Motion";
 import { OneWord } from "./subtitles/OneWord";
 import { TitleCard } from "./TitleCard";
-import { activeLine, activeWordIndex, beatPulse, chorusWeight, titleAlpha } from "./timing";
+import { activeLine, activeWordIndex, beatPulse, chorusWeight, titleAlpha, TITLE_SECONDS } from "./timing";
 import type { LyricProps } from "./types";
 
 const SUBTITLES = { highlight: Highlight, oneword: OneWord, karaoke: Karaoke };
@@ -16,7 +17,7 @@ export const DEFAULT_PALETTE = ["#111111", "#1B1B3A", "#3A1F4A"];
 
 export const LyricVideo: React.FC<LyricProps> = ({ song, audioFile, style, backgroundFile, clip, title }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps, durationInFrames, width, height } = useVideoConfig();
   const t = (clip ? clip.start : 0) + frame / fps; // tempo da música, não do vídeo
   const progress = frame / durationInFrames; // do início ao fim do vídeo: o sol nasce no próprio vídeo, mesmo em corte
   const line = activeLine(song.lines, t);
@@ -25,6 +26,9 @@ export const LyricVideo: React.FC<LyricProps> = ({ song, audioFile, style, backg
   const pulse = beatPulse(t, song.audio.bpm, song.audio.beats);
   const palette = song.theme?.palette ?? DEFAULT_PALETTE;
   const Subtitle = SUBTITLES[style.subtitle];
+  // verso que aparece enquanto o título está na tela não pode passar por cima dele (vale o verso todo, sem pulo)
+  const underTitle = title && line && line.start - (clip ? clip.start : 0) < TITLE_SECONDS;
+  const below = underTitle ? titleBottom(title, width, height) : 0;
 
   return (
     <AbsoluteFill>
@@ -42,7 +46,7 @@ export const LyricVideo: React.FC<LyricProps> = ({ song, audioFile, style, backg
         />
       )}
       <Motion line={line} t={t} intensity={intensity}>
-        <Subtitle line={line} current={current} t={t} font={fontFor(song.theme?.font)} />
+        <Subtitle line={line} current={current} t={t} font={fontFor(song.theme?.font)} below={below} />
       </Motion>
       {title && <TitleCard title={title} font={fontFor(song.theme?.font)} alpha={titleAlpha(frame / fps)} />}
     </AbsoluteFill>

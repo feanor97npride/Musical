@@ -7,6 +7,7 @@ import threading
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from engine import image
 from engine.pipeline import ROOT
 from web.launcher.windows import kill_tree
 
@@ -14,6 +15,7 @@ if TYPE_CHECKING:
     from web.job import Job
 
 JOB_TIMEOUT = 60 * 60  # segundos; shortcut: 60 min por job, subir se um render real passar disso
+CROP_TIMEOUT = 30 * 60  # segundos para cortar o vídeo de fundo
 # caminho do PC (absoluto com \ ou /, ou relativo com \): não vai para o navegador; "1/2" não é caminho
 PATH_IN_TEXT = re.compile(r"(?<![\w.])(?:[A-Za-z]:)?(?:[\\/]\S*|[\w.-]+(?:\\[\w.-]+)+\S*)")
 
@@ -22,6 +24,24 @@ def hide_paths(text: str) -> str:
     for root in (str(ROOT), str(Path.home())):  # a pasta do projeto e a casa do usuário saem inteiras, com espaços
         text = text.replace(root, "<caminho>")
     return PATH_IN_TEXT.sub("<caminho>", text)
+
+
+def _own_group() -> dict:
+    """Grupo próprio: cancelar ou estourar o tempo mata o processo e os filhos, como o launcher faz."""
+    return {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+
+
+def prepare_background(job: "Job") -> None:
+    """Corta o vídeo enviado no formato do job (no Full, cada formato tem o seu corte)."""
+    job.stage = "Preparando o vídeo de fundo"
+    target = job.folder / f"fundo-{job.format}.mp4"
+    def keep(process: subprocess.Popen) -> None:
+        job.process = process  # o botão Cancelar mata este processo
+        if job.cancelled:
+            kill_tree(process)
+
+    image.crop_video(job.source_video, target, *image.SIZES[job.format], timeout=CROP_TIMEOUT, started=keep, **_own_group())
+    job.background_image = target
 
 
 def run_pipeline(job: "Job") -> int:
@@ -40,11 +60,9 @@ def run_pipeline(job: "Job") -> int:
         command += ["--background-image", str(job.background_image)]
     if job.kind == "letra":  # transcrição: troca o comando; as opções de vídeo acima não se aplicam
         command = [sys.executable, "-m", "engine.transcribe", "--audio", str(job.audio), "--out", str(job.transcript), "--force"]
-    # grupo próprio: o timeout mata o processo e os filhos (Demucs, ffmpeg), como o launcher faz
-    group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
     # no Windows o filho escreve em cp1252 por padrão; forçamos UTF-8 para o texto com acento não quebrar a leitura
     process = subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                               encoding="utf-8", errors="replace", **group,
+                               encoding="utf-8", errors="replace", **_own_group(),
                                env={**os.environ, "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8"})
     job.process = process
     if job.cancelled:  # o cancelamento chegou enquanto o processo estava subindo

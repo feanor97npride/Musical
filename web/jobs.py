@@ -11,7 +11,7 @@ from pathlib import Path
 from engine.names import clean_name, make_slug, variant_name
 from engine.pipeline import OUTPUT, ROOT
 from web.job import Job
-from web.runner import hide_paths, run_pipeline  # noqa: F401 (hide_paths é usado pelos testes por aqui)
+from web.runner import hide_paths, prepare_background, run_pipeline  # noqa: F401 (hide_paths é usado pelos testes por aqui)
 
 UPLOADS = ROOT / "output" / "web"
 logger = logging.getLogger(__name__)
@@ -33,8 +33,8 @@ class JobQueue:
     def create(self, filename: str, audio: bytes, lyrics: str, style: str, background: str,
                clip: tuple[float, float] | None, cuts: int | None = None,
                image: tuple[bytes, str] | None = None, fmt: str = "vertical", draft: dict | None = None,
-               library_name: str | None = None, kind: str = "video") -> Job:
-        self._admit()
+               library_name: str | None = None, kind: str = "video", source_video: Path | None = None) -> Job:
+        self.check_room()
         job_id = uuid.uuid4().hex
         folder = UPLOADS / job_id
         folder.mkdir(parents=True)
@@ -44,6 +44,9 @@ class JobQueue:
         if image:  # a imagem fica na pasta do job, com a extensão que o usuário enviou
             job.background_image = folder / f"fundo{image[1]}"
             job.background_image.write_bytes(image[0])
+        if source_video:  # MP4 com fundo "video": o original fica no job, e cada formato faz o seu corte
+            job.source_video = folder / "video-original.mp4"
+            shutil.copyfile(source_video, job.source_video)
         job.lyrics.write_text(lyrics, encoding="utf-8", newline="")  # no Windows, sem isso cada \n vira \r\n
         # lê o arquivo de volta: o navegador manda \r\n e o pipeline normaliza, o nome da pasta tem que bater
         slug = make_slug(job.audio, job.lyrics.read_text(encoding="utf-8"))
@@ -55,15 +58,18 @@ class JobQueue:
     def clone(self, job: Job, fmt: str, cuts: int | None) -> Job:
         """Outro formato da mesma música (preset full): copia MP3, letra e textos; o cache da pipeline é reaproveitado."""
         source = job.background_image_tiktok if fmt == "vertical" and job.background_image_tiktok else job.background_image
+        if job.source_video:  # vídeo: copia o original, não o corte do outro formato
+            source = None
         image = (source.read_bytes(), source.suffix) if source else None  # Full: 9:16 usa a imagem do TikTok
+        job.finished = time.time()  # a limpeza não pode apagar a pasta enquanto ela é copiada
         return self.create(job.audio.name, job.audio.read_bytes(), job.lyrics.read_text(encoding="utf-8"),
-                           job.style, job.background, None, cuts, image, fmt, job.draft)
+                           job.style, job.background, None, cuts, image, fmt, job.draft, source_video=job.source_video)
 
     def create_letra(self, filename: str, audio: bytes) -> Job:
         """Job só de transcrição: guarda o MP3 e gera a letra; não há vídeo nem opções de render."""
         return self.create(filename, audio, "", "karaoke", "gradient", None, kind="letra")
 
-    def _admit(self) -> None:
+    def check_room(self) -> None:
         """Apaga da memória e do disco os jobs terminados há mais de MAX_AGE; recusa envio com a fila cheia."""
         limite = time.time() - MAX_AGE
         for job_id, job in list(self.jobs.items()):
@@ -101,6 +107,8 @@ class JobQueue:
     def _execute(self, job: Job) -> None:
         job.status = "running"
         try:
+            if job.source_video and not job.cancelled:
+                prepare_background(job)
             code = run_pipeline(job)
             if job.kind == "letra":
                 ready = code == 0 and job.transcript.exists()

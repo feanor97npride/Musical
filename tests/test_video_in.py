@@ -48,3 +48,11 @@ def test_corte_vertical_e_horizontal_tem_o_tamanho_certo(tmp_path):
     image.crop_video(origem, horizontal, 1920, 1080)
     assert tamanho(vertical) == (1080, 1920)
     assert tamanho(horizontal) == (1920, 1080)
+
+
+def test_corte_do_fundo_entrega_o_processo_para_poder_cancelar(tmp_path):
+    source = tmp_path / "a.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=s=64x64:d=60:r=25",
+                    "-c:v", "libx264", "-preset", "ultrafast", str(source)], check=True)
+    with pytest.raises(subprocess.CalledProcessError):
+        image.crop_video(source, tmp_path / "b.mp4", 1080, 1920, started=lambda process: process.kill())

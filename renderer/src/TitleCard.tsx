@@ -1,4 +1,5 @@
 // Título da música no alto da tela: a opacidade vem de quem chama (começo do vídeo ou capa fixa).
+import { titleSize } from "./fit";
 import type { FontSpec } from "./types";
 
 type Props = { title: string; font: FontSpec; alpha: number };
@@ -14,7 +15,7 @@ export const TitleCard: React.FC<Props> = ({ title, font, alpha }) => (
       textAlign: "center",
       fontFamily: font.fontFamily,
       fontWeight: font.fontWeight,
-      fontSize: title.length > 40 ? 64 : 96,
+      fontSize: titleSize(title),
       lineHeight: 1.05,
       color: "#fff",
       textShadow: "0 4px 24px rgba(0, 0, 0, 0.6)",

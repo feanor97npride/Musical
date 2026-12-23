@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Figtree:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=19">
   <link rel="stylesheet" href="v3.css?v=3">
 </head>
 <body>
@@ -101,12 +101,13 @@
         <legend>Fundo</legend>
         <label class="choice" for="bg-solid"><input type="radio" id="bg-solid" name="background" value="solid"><span><strong>Sólido</strong><small>Cor única</small></span></label>
         <label class="choice" for="bg-image"><input type="radio" id="bg-image" name="background" value="image" checked><span><strong>Minha imagem</strong><small>Animada no vídeo</small></span></label>
-        <label class="choice" for="bg-video"><input type="radio" id="bg-video" name="background" value="video"><span><strong>Meu vídeo</strong><small>Cortado no formato</small></span></label>
+        <label class="choice" for="bg-video"><input type="radio" id="bg-video" name="background" value="video"><span><strong>Meu vídeo (MP4)</strong><small>Cortado no formato</small></span></label>
       </fieldset>
 
       <div class="image-field">
         <label for="background_image">Imagem de fundo (JPG ou PNG, até 10 MB)</label>
-        <input type="file" id="background_image" name="background_image" accept=".jpg,.jpeg,.png,image/jpeg,image/png" aria-describedby="image-hint">
+        <input type="file" id="background_image" name="background_image" accept=".jpg,.jpeg,.png,image/jpeg,image/png" aria-describedby="image-hint" aria-errormessage="image-error">
+        <p class="error-msg" id="image-error">Escolha a imagem de fundo, ou marque outro fundo.</p>
         <div class="image-full">
           <label for="background_image_tiktok">Imagem do TikTok (9:16); a de cima vale para o YouTube (16:9)</label>
           <input type="file" id="background_image_tiktok" name="background_image_tiktok" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
@@ -208,14 +209,15 @@
 
 <div id="announcer" class="toast" role="status"></div>
 
-<script src="app.js?v=8"></script>
-<script src="entrega.js?v=3"></script>
+<script src="app.js?v=9"></script>
+<script src="acompanhar.js?v=1"></script>
+<script src="entrega.js?v=5"></script>
 <script src="presets.js?v=3"></script>
-<script src="library.js?v=3"></script>
-<script src="letra-auto.js?v=1"></script>
-<script src="forms.js?v=1"></script>
+<script src="library.js?v=4"></script>
+<script src="letra-auto.js?v=2"></script>
+<script src="forms.js?v=2"></script>
 <script src="lyrics.js?v=4"></script>
-<script src="galeria.js?v=1"></script>
+<script src="galeria.js?v=2"></script>
 <script src="trecho.js?v=1"></script>
 </body>
 </html>

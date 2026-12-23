@@ -16,6 +16,8 @@ e até lá dá para revisar, mudar o texto ou apagar no YouTube Studio. Sempre m
 - `publicar.bat --simular` mostra títulos e horários sem enviar nada.
 - `publicar.bat` envia o que está na fila.
 - Com `YOUTUBE_AUTO=1` no `.env`, o envio acontece sozinho quando o vídeo fica pronto.
+- Se o envio automático falhar, chega um aviso no Telegram (um só por tipo de falha) e o programa, enquanto
+  estiver aberto, tenta de novo a cada 30 minutos.
 
 ## Bom saber
 - Só entram na fila os vídeos gerados das pastas do Drive **depois** desta atualização.
@@ -23,4 +25,7 @@ e até lá dá para revisar, mudar o texto ou apagar no YouTube Studio. Sempre m
   Vídeo que ainda não foi enviado é trocado pela versão mais nova.
 - A fila fica em `output\youtube\fila.json`. Não apague: os vídeos seriam enviados de novo.
 - A miniatura do vídeo completo exige canal com telefone verificado.
-- Com `YOUTUBE_AUTO=1`, não rode `publicar.bat` enquanto o programa estiver gerando vídeos.
+- Pode rodar `publicar.bat` com o programa aberto: se um envio já estiver em andamento, ele só avisa e sai.
+- Se um envio for interrompido e o horário marcado já tiver passado, o vídeo ganha o próximo horário livre.
+- Se o YouTube recusar um vídeo (título inválido, por exemplo), os outros seguem. O recusado só é tentado de novo
+  quando você roda `publicar.bat`.

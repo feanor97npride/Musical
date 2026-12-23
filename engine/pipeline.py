@@ -14,7 +14,7 @@ from engine import align, image, separate, sync_check, theme
 from engine.audio import beats, duration
 from engine.cuts import plan_cuts
 from engine.cover import export_with_cover
-from engine.lyrics import flat_text, read_lyrics_file, unknown_markers
+from engine.lyrics import read_lyrics_file, unknown_markers
 from engine.names import make_slug, variant_name
 from engine.props import BACKGROUNDS, SUBTITLE_STYLES, build_props, parse_clip
 from engine.render import render_all
@@ -83,13 +83,7 @@ def _beats(job: Job) -> str | None:
 def _theme(job: Job) -> str | None:
     if job.args.skip_theme:
         return "desligado (--skip-theme)"
-    song = json.loads(job.song.read_text(encoding="utf-8"))
-    # o tema padrão é o que sobra quando a API falha; nesse caso tenta de novo
-    if song.get("theme") not in (None, theme.default_theme().to_dict()) and not job.args.force:
-        return "pulado (cache)"
-    song["theme"] = theme.analyze_theme(flat_text(song["lines"])).to_dict()
-    write_song(job.song, song)
-    return None if theme.has_api_key() else "tema padrão (sem THEME_API_KEY)"
+    return theme.apply_to_song(job.song, job.args.force)
 
 
 def _props(job: Job) -> str | None:
@@ -143,6 +137,7 @@ def run(args: argparse.Namespace) -> int:
         sync_check.show_warning(job.out)
         run_step(3, "Achando batidas", lambda: _beats(job))
         run_step(4, "Gerando tema", lambda: _theme(job))
+        theme.show_warning(job.song, job.args.skip_theme)
         run_step(5, "Preparando imagem e montando props" if args.background == "image" else "Montando props", _plan_and_props)
         label = "Renderizando vídeo" if len(jobs) == 1 else f"Renderizando {len(jobs)} cortes"
         run_step(6, label, lambda: render_all(jobs))

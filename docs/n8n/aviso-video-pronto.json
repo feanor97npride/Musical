@@ -139,6 +139,7 @@
         660,
         0
       ],
+      "onError": "continueErrorOutput",
       "credentials": {
         "httpHeaderAuth": {
           "id": null,
@@ -260,7 +261,7 @@
             {
               "id": "tempo",
               "leftValue": "={{ $runIndex }}",
-              "rightValue": 40,
+              "rightValue": 240,
               "operator": {
                 "type": "number",
                 "operation": "gte"
@@ -323,7 +324,7 @@
     {
       "parameters": {
         "chatId": "COLE_O_ID_DO_CHAT",
-        "text": "=Passaram cerca de 20 minutos e o envio {{ $('Guardar envio').item.json.id }} ({{ $('Guardar envio').item.json.format === 'horizontal' ? '16:9' : '9:16' }}) ainda não ficou pronto. Confira o PC: o servidor pode ter reiniciado, e nesse caso o envio se perde."
+        "text": "=Passaram cerca de 2 horas e o envio {{ $('Guardar envio').item.json.id }} ({{ $('Guardar envio').item.json.format === 'horizontal' ? '16:9' : '9:16' }}) ainda não ficou pronto. Confira o PC: o servidor pode ter reiniciado, e nesse caso o envio se perde."
       },
       "id": "avisa-tempo",
       "name": "Avisar tempo esgotado",
@@ -332,6 +333,26 @@
       "position": [
         2200,
         100
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": null,
+          "name": "Bot do Telegram"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "COLE_O_ID_DO_CHAT",
+        "text": "=Não consegui enviar a música para o PC ({{ $('Montar envios').item.json.format === 'horizontal' ? '16:9' : '9:16' }}). Confira se o PC está ligado, com o iniciador aberto e o túnel no ar. Se estiver, o servidor recusou o envio (senha, fila cheia ou MP3 inválido). Nada foi gerado: envie de novo."
+      },
+      "id": "avisa-sem-servidor",
+      "name": "Avisar sem servidor",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        160
       ],
       "credentials": {
         "telegramApi": {
@@ -418,6 +439,13 @@
         [
           {
             "node": "Guardar envio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avisar sem servidor",
             "type": "main",
             "index": 0
           }

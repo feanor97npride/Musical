@@ -26,13 +26,13 @@ def test_corte_mede_o_quadro_a_partir_do_inicio_do_trecho():
     assert cover_frame(song(lines), (25.0, 45.0)) == round((35 - 25) * FPS)
 
 
-def test_refrao_depois_do_corte_fica_no_ultimo_quadro_do_corte():
-    lines = [line(30, 40, "chorus")]
-    assert cover_frame(song(lines), (0.0, 10.0)) == round(10 * FPS) - 1
+def test_corte_usa_o_refrao_dele_e_nao_o_primeiro_da_musica():
+    lines = [line(10, 14, "chorus"), line(70, 80, "chorus")]
+    assert cover_frame(song(lines), (60.0, 90.0)) == round((75 - 60) * FPS)
 
 
-def test_refrao_antes_do_corte_fica_no_primeiro_quadro(tmp_path: Path):
-    assert cover_frame(song([line(30, 40, "chorus")]), (50.0, 60.0)) == 0
+def test_corte_sem_refrao_dele_usa_um_terco_do_trecho():
+    assert cover_frame(song([line(30, 40, "chorus")]), (60.0, 90.0)) == round(10 * FPS)
 
 
 def test_capa_tem_o_nome_da_copia_com_jpg(tmp_path: Path):

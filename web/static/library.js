@@ -55,10 +55,8 @@ button.addEventListener("click", async () => {
   const body = await response.json();
   rememberJob(body.id);
   chainNext = null;
-  failures = 0;
-  clearInterval(timer);
-  timer = setInterval(() => poll(body.id), 2000);
-  poll(body.id);
+  rememberNext(null);
+  track(body.id);
 });
 
 loadSongs();

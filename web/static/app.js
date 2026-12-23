@@ -50,78 +50,6 @@ function show(message, isError) {
   stage.setAttribute("aria-live", isError ? "assertive" : "polite"); // erro é anunciado logo
 }
 
-function finish() {
-  clearInterval(timer);
-  jobProgress.hidden = true;
-  submit.disabled = preview.disabled = false;
-}
-
-// o id do envio fica no navegador para a página retomar após recarregar; o estado continua no servidor
-function rememberJob(id) { try { localStorage.setItem(JOB_KEY, id); } catch (error) { /* sem armazenamento: não retoma */ } }
-function forgetJob() { try { localStorage.removeItem(JOB_KEY); localStorage.removeItem(NEXT_KEY); } catch (error) { /* nada a fazer */ } }
-function rememberNext(next) { try { localStorage.setItem(NEXT_KEY, JSON.stringify(next)); } catch (error) { /* sem armazenamento: não volta o segundo formato */ } }
-function recallNext() { try { return JSON.parse(localStorage.getItem(NEXT_KEY)); } catch (error) { return null; } }
-function recallJob() { try { return localStorage.getItem(JOB_KEY); } catch (error) { return null; } }
-
-async function failure(response) {
-  const body = await response.json().catch(() => ({}));
-  finish();
-  const text = typeof body.detail === "string" ? body.detail : "Confira os campos do formulário e tente de novo.";
-  show(body.detail ? text : "O servidor respondeu com erro " + response.status, true);
-}
-
-async function poll(id, box = output) {
-  try {
-    const response = await api(`/jobs/${id}`);
-    failures = 0;
-    if (response.status === 404) { // o servidor reiniciou: a fila fica só na memória
-      forgetJob();
-      finish();
-      show("O servidor reiniciou e perdeu este envio. Envie de novo.", true);
-      return;
-    }
-    if (!response.ok) return failure(response);
-    const job = await response.json();
-    if (job.status === "error") {
-      forgetJob();
-      finish();
-      show("Falhou: " + job.stage, true);
-      detail.textContent = job.message;
-    } else if (job.status === "done") {
-      forgetJob();
-      clearInterval(timer);
-      if (job.kind === "letra") return loadLetra(id); // letra pelo áudio: vai para o campo de letra (letra-auto.js)
-      await showVideo(id, job.videos, box);
-      if (job.message) detail.textContent = job.message; // aviso da cópia para o Drive, se houve
-      if (chainNext) return startNext(id);
-    } else {
-      show(job.total ? `Etapa ${job.step} de ${job.total}: ${job.stage}` : job.stage + "...");
-      detail.textContent = job.message;
-      jobProgress.value = job.progress;
-      jobProgress.hidden = !job.total;
-    }
-  } catch (error) {
-    failures += 1;
-    if (failures < 5) return; // uma falha de rede não para o acompanhamento (cerca de 10 s seguidos param)
-    finish();
-    show("Não consegui falar com o servidor. Confira o endereço e a conexão.", true);
-  }
-}
-
-// preset full: depois do primeiro vídeo, o servidor cria o segundo formato com a mesma letra e o mesmo MP3
-async function startNext(id) {
-  const variant = chainNext;
-  chainNext = null;
-  const response = await api(`/jobs/${id}/variante`, { method: "POST", body: new URLSearchParams(variant) });
-  if (!response.ok) return failure(response);
-  const body = await response.json();
-  rememberJob(body.id); // se a página recarregar durante o segundo formato, ele volta no acompanhamento
-  submit.disabled = preview.disabled = true;
-  output2.innerHTML = "";
-  timer = setInterval(() => poll(body.id, output2), 2000);
-  poll(body.id, output2);
-}
-
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const chained = presetNext; // lido antes do primeiro await: a prévia zera presetNext antes de enviar
@@ -143,10 +71,7 @@ form.addEventListener("submit", async (event) => {
   rememberJob(body.id);
   chainNext = chained;
   rememberNext(chained);
-  failures = 0;
-  clearInterval(timer);
-  timer = setInterval(() => poll(body.id), 2000);
-  poll(body.id);
+  track(body.id);
   result.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 });
 
@@ -167,24 +92,3 @@ preview.addEventListener("click", () => {
   presetNext = chosen;
   set(saved); // devolve o que o usuário tinha digitado
 });
-
-// cancelar: aparece enquanto um envio roda (o submit fica desabilitado); cancela o job guardado no navegador
-const cancelButton = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: "Cancelar geração", hidden: true });
-result.append(cancelButton);
-new MutationObserver(() => { cancelButton.hidden = !submit.disabled; }).observe(submit, { attributes: true, attributeFilter: ["disabled"] });
-cancelButton.addEventListener("click", async () => {
-  const id = recallJob();
-  if (!id) return;
-  const response = await api(`/jobs/${id}/cancelar`, { method: "POST" });
-  if (!response.ok) return failure(response);
-  show("Cancelando...");
-});
-
-// envio feito antes de recarregar a página: retoma o acompanhamento
-const pending = recallJob();
-if (pending) {
-  chainNext = recallNext(); // o segundo formato do preset full também volta
-  submit.disabled = preview.disabled = true; // enquanto o envio anterior roda, não dá para mandar outro
-  timer = setInterval(() => poll(pending), 2000);
-  poll(pending);
-}

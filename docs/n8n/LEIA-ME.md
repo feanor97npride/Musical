@@ -2,7 +2,7 @@
 
 O n8n roda num VPS (um servidor alugado na Hostinger, ligado 24 horas). Você abre o formulário pelo celular ou pelo computador, envia o MP3, a letra e escolhe um atalho (TikTok, YouTube ou Full). O n8n manda para o servidor do seu PC, acompanha e avisa no Telegram quando termina.
 
-**Antes de começar:** o PC com o `iniciar.bat` precisa estar ligado e com o túnel aberto. Sem ele, o n8n não alcança o servidor e avisa que o tempo esgotou.
+**Antes de começar:** o PC com o `iniciar.bat` precisa estar ligado e com o túnel aberto. Sem ele, o n8n não alcança o servidor e avisa no Telegram, na hora, que não conseguiu enviar (é preciso enviar de novo depois).
 
 ## 1. Criar o VPS na Hostinger
 1. No painel da Hostinger, contrate um **VPS** com **Ubuntu** e **Docker** (há um modelo pronto de Docker na hora de criar).
@@ -50,7 +50,7 @@ Abra `https://n8n.SEU-DOMINIO` no navegador e crie a conta de dono (e-mail e sen
 ## 6. Criar as credenciais
 - **Senha do servidor:** menu **Credentials** → nova do tipo **Header Auth**. Em **Name** escreva `X-Access-Token`; em **Value**, cole a senha que está no `ACCESS_TOKEN` do `.env` do seu PC. Salve com o nome **Senha do servidor (X-Access-Token)**.
 - **Bot do Telegram:** nova do tipo **Telegram API** com o token do bot (pegue no @BotFather, comando `/newbot`). Salve com o nome **Bot do Telegram**.
-- **Número do chat:** em cada um dos três blocos **Avisar** (pronto, erro e tempo esgotado), troque `COLE_O_ID_DO_CHAT` pelo seu número de chat.
+- **Número do chat:** em cada um dos quatro blocos **Avisar** (pronto, erro, tempo esgotado e sem servidor), troque `COLE_O_ID_DO_CHAT` pelo seu número de chat.
 
 Não cole senha nem token em nenhum bloco do fluxo: eles ficam só nas credenciais.
 
@@ -71,7 +71,8 @@ Depois que o n8n estiver funcionando, desligue os fluxos antigos do Activepieces
 
 ## Se algo der errado
 - **Aviso de erro no Telegram:** veja a janela do `iniciar.bat` no PC: o erro completo fica lá.
-- **Aviso de tempo esgotado:** confira se o PC está ligado e o `iniciar.bat` aberto. Se o servidor reiniciou, envie de novo.
+- **Aviso "não consegui enviar a música para o PC":** ligue o PC, abra o `iniciar.bat` e envie de novo. Se já estava tudo aberto, confira a senha da credencial e a janela do iniciador.
+- **Aviso de tempo esgotado (depois de cerca de 2 horas):** confira se o PC está ligado e o `iniciar.bat` aberto. Se o servidor reiniciou, envie de novo.
 - **Página do formulário não abre:** confira se o fluxo está **publicado** (Publish), e não só salvo.
 - **Bloco vermelho ao importar:** os nomes dos campos podem mudar entre versões do n8n. Tire print e me mande.
 

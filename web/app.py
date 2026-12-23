@@ -1,11 +1,11 @@
 # Web mínima com FastAPI: envio de MP3 + letra, progresso por job e download do MP4.
 import os
-import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -21,7 +21,7 @@ from web.galeria import build_router as galeria_router
 from web.historico_rotas import build_router as historico_router
 from web.jobs import Job, JobQueue, QueueFull
 from web.letra import build_router as letra_router
-from web.limites import MAX_BYTES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, check_request_size, read_limited
+from web.limites import MAX_BYTES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, WRONG_PASSWORD, UploadGuard, read_limited, token_ok
 from web.pacote import build_pack, parse_draft
 from web.imagens import add_tiktok_image
 from web.video_in import create_from_video
@@ -46,7 +46,8 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="Lyric Video Generator", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)  # sem /docs pelo túnel
 app.add_exception_handler(QueueFull, lambda request, error: JSONResponse({"detail": str(error)}, status_code=429))
-app.middleware("http")(check_request_size)
+# antes do CORS na ordem de criação: o CORS fica por fora e o 401/413 também leva o cabeçalho dele
+app.add_middleware(UploadGuard, allowed=lambda token: token_ok(token, ACCESS_TOKEN))
 CORS_METHODS = ["GET", "POST", "DELETE"]  # DELETE é o apagar do histórico, usado pelo site no Cloudflare Pages
 if ALLOWED_ORIGINS:
     app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_methods=CORS_METHODS,
@@ -54,9 +55,8 @@ if ALLOWED_ORIGINS:
 
 
 def _check_token(x_access_token: str | None = Header(None)) -> None:
-    # compare_digest só aceita ASCII em str: em bytes, senha com acento não dá erro 500
-    if ACCESS_TOKEN and not secrets.compare_digest((x_access_token or "").encode("utf-8"), ACCESS_TOKEN.encode("utf-8")):
-        raise HTTPException(401, "senha de acesso incorreta")
+    if not token_ok(x_access_token, ACCESS_TOKEN):
+        raise HTTPException(401, WRONG_PASSWORD)
 
 
 def _clip(start: str, end: str) -> tuple[float, float] | None:
@@ -114,6 +114,8 @@ async def create_job(audio: UploadFile = File(...), lyrics: str = Form(""), styl
     if not lyrics.strip():
         raise HTTPException(400, "a letra não pode estar vazia")
     _check_options(style, background, cuts, video_format)
+    if background == "video" and not name.endswith(".mp4"):
+        raise HTTPException(400, "o fundo Meu vídeo só funciona com um vídeo MP4: escolha outro fundo")
     image = None
     if background == "image":
         suffix = Path(background_image.filename or "").suffix.lower() if background_image else ""
@@ -124,9 +126,12 @@ async def create_job(audio: UploadFile = File(...), lyrics: str = Form(""), styl
     if CUTS[cuts] and clip:
         raise HTTPException(400, "use trecho ou cortes, não os dois")
     data = await read_limited(audio, MAX_VIDEO_BYTES if name.endswith(".mp4") else MAX_BYTES)
-    if name.endswith(".mp4"):
-        return create_from_video(queue, data, audio.filename or "musica.mp4", lyrics, style, background, clip, CUTS[cuts], video_format, texts)
-    job = queue.create(audio.filename or "musica.mp3", data, lyrics, style, background, clip, CUTS[cuts], image, video_format, texts)
+    queue.check_room()  # fila cheia recusa antes de gastar tempo no ffmpeg
+    if name.endswith(".mp4"):  # o ffmpeg roda numa thread: o servidor continua respondendo
+        job = await run_in_threadpool(create_from_video, queue, data, audio.filename or "musica.mp4", lyrics, style,
+                                      background, clip, CUTS[cuts], video_format, texts, image)
+    else:
+        job = queue.create(audio.filename or "musica.mp3", data, lyrics, style, background, clip, CUTS[cuts], image, video_format, texts)
     if background == "image" and background_image_tiktok and background_image_tiktok.filename:  # imagem 9:16 do Full
         add_tiktok_image(job, await read_limited(background_image_tiktok, MAX_IMAGE_BYTES), background_image_tiktok.filename)
     return {"id": job.id}

@@ -7,6 +7,7 @@ from pathlib import Path
 from engine.cuts import plan_cuts
 from engine.names import variant_name
 from engine.sync_check import PREFIX as SYNC_PREFIX
+from engine.theme import FAILED_WARNING
 from web.runner import hide_paths
 
 STAGE_LINE = re.compile(r"^\[(\d+)/(\d+)\] (.+?)\.\.\.")
@@ -33,11 +34,12 @@ class Job:
     progress: float = 0.0  # de 0 a 1; nunca diminui (os cortes renderizam um depois do outro)
     background_image: Path | None = None  # imagem enviada pelo usuário; só vale com fundo "image"
     background_image_tiktok: Path | None = None  # imagem 9:16 do Full (duas imagens)
+    source_video: Path | None = None  # MP4 original, quando ele é o fundo; a fila corta no formato do job
     format: str = "vertical"  # "horizontal" = 16:9 para o YouTube
     draft: dict | None = None  # textos para postar da letra (título, legenda, hashtags...); None = sem eles
     library_name: str | None = None  # pasta da música no Drive; None = envio pelo formulário (não vai para o Drive)
     kind: str = "video"  # "letra" = só transcreve a letra pelo áudio, sem vídeo
-    warning: str = ""  # aviso de sincronia da pipeline: continua na mensagem do job pronto
+    warning: str = ""  # avisos da pipeline (sincronia, tema): continuam na mensagem do job pronto
     finished: float = 0.0  # quando terminou (time.time); a limpeza apaga jobs antigos
     process: object | None = None  # subprocess em andamento: o cancelamento mata este processo
     cancelled: bool = False  # pedido de cancelamento: a pipeline não começa, ou é morta
@@ -68,8 +70,8 @@ class Job:
         if stage:
             self.step, self.total, self.stage, self.message = int(stage.group(1)), int(stage.group(2)), stage.group(3), ""
             self._advance(self.step - 1)
-        if line.startswith(SYNC_PREFIX):
-            self.warning = line
+        if line.startswith(SYNC_PREFIX) or line == FAILED_WARNING:
+            self.warning = f"{self.warning}\n{line}" if self.warning else line
         error = ERROR_LINE.match(line)
         if error:
             self.message = hide_paths(error.group(1))

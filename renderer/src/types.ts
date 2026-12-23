@@ -46,4 +46,5 @@ export type LyricProps = {
 export type FontSpec = { fontFamily: string; fontWeight: number };
 
 // Dados que cada estilo de legenda recebe a cada frame.
-export type SubtitleProps = { line: Line | null; current: number; t: number; font: FontSpec };
+// `below`: onde o título termina (px), quando ele está na tela junto com o verso.
+export type SubtitleProps = { line: Line | null; current: number; t: number; font: FontSpec; below?: number };

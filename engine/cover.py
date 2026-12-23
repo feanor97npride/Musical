@@ -13,10 +13,10 @@ FPS = 25  # igual ao FPS de renderer/src/Root.tsx
 
 
 def cover_frame(song: dict, clip: tuple[float, float] | None) -> int:
-    """Quadro da capa: meio do primeiro refrão; sem refrão, um terço do trecho. Sempre dentro do vídeo."""
+    """Quadro da capa: meio do primeiro refrão do trecho; sem refrão nele, um terço do trecho. Sempre dentro do vídeo."""
     start, end = clip if clip else (0.0, song["audio"]["duration"])
-    chorus = [line for line in song["lines"] if line["section"] == "chorus"]
-    t = (chorus[0]["start"] + chorus[0]["end"]) / 2 if chorus else start + (end - start) / 3
+    middles = [(line["start"] + line["end"]) / 2 for line in song["lines"] if line["section"] == "chorus"]
+    t = next((middle for middle in middles if start <= middle < end), start + (end - start) / 3)
     last = round((end - start) * FPS) - 1  # o último quadro que existe no vídeo
     return min(max(round((t - start) * FPS), 0), last)
 

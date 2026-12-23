@@ -100,3 +100,16 @@ def test_excecao_da_api_e_retentada():
 def test_duas_excecoes_usam_tema_padrao():
     client = FakeClient(RuntimeError("a"), RuntimeError("b"))
     assert analyze_theme("letra", client=client) == default_theme()
+
+
+def test_cliente_tem_tempo_limite_e_tentativas_limitadas(monkeypatch, no_key):
+    monkeypatch.setenv("THEME_API_KEY", "chave-de-teste")
+    seen: dict = {}
+
+    def fake_anthropic(**kwargs):
+        seen.update(kwargs)
+        return FakeClient(good_json())
+
+    monkeypatch.setattr("engine.theme.anthropic.Anthropic", fake_anthropic)
+    analyze_theme("letra")
+    assert seen["timeout"] <= 30 and seen["max_retries"] <= 1

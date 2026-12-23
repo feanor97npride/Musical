@@ -7,6 +7,7 @@ from pathlib import Path
 from engine import publish
 from engine.export import exported_path
 from engine.posting import parts_text
+from web import youtube_auto
 from web.jobs import Job
 from web.pacote import part_names, song_of
 
@@ -24,9 +25,12 @@ def queue_youtube(job: Job) -> None:
             logger.warning(warning)
             job.add_warning(warning)
         if publish.auto_enabled():
-            publish.publish_pending()
+            problem = youtube_auto.send()
+            if problem:
+                job.add_warning(f"aviso: {problem}")
     except Exception:
-        logger.exception("não consegui enviar ao YouTube; rode publicar.bat para tentar de novo")
+        logger.exception("não consegui pôr na fila do YouTube")
+        job.add_warning("aviso: não consegui pôr na fila do YouTube; veja a janela do iniciador")
 
 
 def deliver(job: Job, root: Path) -> Path:

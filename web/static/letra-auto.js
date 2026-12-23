@@ -26,18 +26,20 @@ letraButton.addEventListener("click", async () => {
   const job = await response.json();
   rememberJob(job.id);
   chainNext = null;
-  failures = 0;
-  clearInterval(timer);
-  timer = setInterval(() => poll(job.id), 2000);
-  poll(job.id);
+  rememberNext(null);
+  track(job.id);
 });
 
-// chamado por app.js quando o job de letra termina
+// chamado por entrega.js quando o job de letra termina
 async function loadLetra(id) {
   const response = await api(`/jobs/${id}/letra`);
-  if (!response.ok) return failure(response);
+  if (!response.ok) {
+    await failure(response);
+    return false;
+  }
   lyricsField.value = await response.text();
   finish();
   show("Letra gerada. Revise antes de gerar o vídeo.");
   detail.textContent = "";
+  return true;
 }

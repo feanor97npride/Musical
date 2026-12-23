@@ -19,6 +19,18 @@ TOKEN_URL = "https://oauth2.googleapis.com/token"
 UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3"
 SCOPE = "https://www.googleapis.com/auth/youtube.upload"
 TIMEOUT = 900.0
+# motivos de um erro 400 que são do próprio vídeo; qualquer outro erro é tratado como da conta
+VIDEO_REASONS = ("invalidTitle", "invalidDescription", "invalidTags", "invalidVideoMetadata", "invalidFilename",
+                 "invalidPublishAt", "invalidCategoryId", "mediaBodyRequired")
+
+
+class YouTubeError(RuntimeError):
+    def __init__(self, status: int, text: str) -> None:
+        super().__init__(f"YouTube respondeu {status}: {text[:300]}")
+        self.status, self.text = status, text
+
+    def rejects_video(self) -> bool:
+        return self.status == 400 and any(reason in self.text for reason in VIDEO_REASONS)
 
 
 def client_data() -> dict:
@@ -31,7 +43,7 @@ def client_data() -> dict:
 
 def _check(response: httpx.Response) -> None:
     if response.status_code >= 400:
-        raise RuntimeError(f"YouTube respondeu {response.status_code}: {response.text[:300]}")
+        raise YouTubeError(response.status_code, response.text)
 
 
 def _token_request(data: dict) -> dict:
@@ -99,10 +111,15 @@ def _resume_point(session: str, headers: dict, size: int) -> tuple[str | None, i
     if response.status_code == 308:
         received = response.headers.get("Range")
         return None, int(received.rsplit("-", 1)[1]) + 1 if received else 0
-    if response.status_code == 404:
+    if response.status_code in (404, 410):
         return None, -1
     _check(response)
     raise RuntimeError(f"resposta inesperada do YouTube: {response.status_code}")
+
+
+def finished(session: str, size: int) -> str | None:
+    """Id do vídeo, se o envio desta sessão já tinha terminado; None se não terminou ou a sessão venceu."""
+    return _resume_point(session, {"Authorization": f"Bearer {access_token()}"}, size)[0]
 
 
 def upload(video: Path, body: dict, session: str | None, remember: Callable[[str], None]) -> str:

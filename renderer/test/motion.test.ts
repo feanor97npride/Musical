@@ -14,9 +14,10 @@ check(enterProgress(9.5, line) === 0, "antes do verso a entrada é 0");
 check(close(enterProgress(10.25, line), 1), "0,25 s depois do início a entrada é 1");
 check(enterProgress(10.1, line) > enterProgress(10.05, line), "a entrada cresce com o tempo");
 
-check(close(exitProgress(11.75, line), 1), "até 0,25 s antes do fim a saída é 1");
-check(close(exitProgress(12, line), 0), "no fim do verso a saída é 0");
-check(exitProgress(11.9, line) > exitProgress(11.95, line), "a saída diminui com o tempo");
+check(close(exitProgress(11.9, line), 1), "enquanto a última palavra é cantada a saída é 1");
+check(close(exitProgress(12, line), 1), "no fim do verso a legenda ainda está inteira");
+check(close(exitProgress(12.25, line), 0), "0,25 s depois do fim a saída é 0");
+check(exitProgress(12.1, line) > exitProgress(12.2, line), "a saída diminui com o tempo");
 
 check(close(wordPop(10, word), 1), "no início da palavra o pulso é 1");
 check(close(wordPop(10.09, word), 1.05), "no meio do pulso a escala é 1,05");
