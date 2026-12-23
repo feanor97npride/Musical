@@ -4,6 +4,7 @@ import hashlib
 import json
 import shutil
 import sys
+import time
 from pathlib import Path
 
 from engine.names import clean_name
@@ -14,6 +15,18 @@ PUBLIC_AUDIO = ROOT / "renderer" / "public" / "audio"
 PUBLIC_BG = ROOT / "renderer" / "public" / "bg"
 SUBTITLE_STYLES = {"highlight", "oneword", "karaoke"}
 BACKGROUNDS = {"solid", "gradient", "aurora", "aurora-gl", "sunrise", "image", "video"}
+KEEP_DAYS = 7  # shortcut: cópias em renderer/public ficam 7 dias (para renderizar à mão); o Remotion copia a pasta toda
+
+
+def _prune(folder: Path) -> None:
+    """Apaga cópias antigas. São só cópias: cada rodada copia de novo o que precisa."""
+    limit = time.time() - KEEP_DAYS * 24 * 60 * 60
+    for path in folder.iterdir():
+        try:
+            if path.is_file() and path.name != ".gitkeep" and path.stat().st_mtime < limit:
+                path.unlink()
+        except OSError:  # arquivo em uso (Windows) ou já apagado: a limpeza não pode derrubar o vídeo
+            pass
 
 
 def build_props(song_path: Path, audio_path: Path, subtitle: str = "highlight", background: str = "gradient",
@@ -34,6 +47,7 @@ def build_props(song_path: Path, audio_path: Path, subtitle: str = "highlight", 
         raise ValueError("clip fora da duração da música")
     name = _audio_name(audio_path, song)
     public_audio.mkdir(parents=True, exist_ok=True)
+    _prune(public_audio)
     shutil.copyfile(audio_path, public_audio / name)
     props = {
         "song": song,
@@ -46,11 +60,15 @@ def build_props(song_path: Path, audio_path: Path, subtitle: str = "highlight", 
     if title:
         props["title"] = title  # ausente = sem título na tela (props antigos)
     if background in ("image", "video"):
-        # a pasta da música (output/<slug>) dá um nome único ao arquivo no renderer; 16:9 leva sufixo próprio
+        # o nome vem do conteúdo: trocar a imagem muda o props, e o cache do vídeo percebe; 16:9 leva sufixo próprio
         suffix = "-16x9" if fmt == "horizontal" else ""
         ext = background_image.suffix.lower()  # .jpg/.png na imagem; .mp4 no vídeo cortado
-        bg_name = f"{background_image.parent.name}{suffix}{ext}"
+        with background_image.open("rb") as file:
+            digest = hashlib.file_digest(file, "sha1").hexdigest()[:8] if hasattr(hashlib, "file_digest") \
+                else hashlib.sha1(file.read()).hexdigest()[:8]  # file_digest só existe no Python 3.11+
+        bg_name = f"{clean_name(background_image.parent.name)}{suffix}-{digest}{ext}"
         public_bg.mkdir(parents=True, exist_ok=True)
+        _prune(public_bg)
         shutil.copyfile(background_image, public_bg / bg_name)
         props["backgroundFile"] = f"bg/{bg_name}"
         props["backgroundKind"] = background  # "image" ou "video": o renderer escolhe o componente

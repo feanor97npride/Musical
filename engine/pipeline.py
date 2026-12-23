@@ -10,7 +10,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from engine import align, image, separate, theme
+from engine import align, image, separate, sync_check, theme
 from engine.audio import beats, duration
 from engine.cuts import plan_cuts
 from engine.cover import export_with_cover
@@ -66,6 +66,7 @@ def _align(job: Job) -> str | None:
         return "pulado (cache)"
     song = align.align(job.args.audio, job.lyrics, job.args.language, job.args.model, params["separate"])
     write_song(job.song, song.to_dict())
+    sync_check.save_warning(job.out, song.warning)
     (job.out / "align.json").write_text(json.dumps(params), encoding="utf-8")
     return None
 
@@ -139,6 +140,7 @@ def run(args: argparse.Namespace) -> int:
     try:
         run_step(1, "Separando vocais", lambda: _separate(job))
         run_step(2, "Alinhando letra", lambda: _align(job))
+        sync_check.show_warning(job.out)
         run_step(3, "Achando batidas", lambda: _beats(job))
         run_step(4, "Gerando tema", lambda: _theme(job))
         run_step(5, "Preparando imagem e montando props" if args.background == "image" else "Montando props", _plan_and_props)

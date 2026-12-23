@@ -1,6 +1,7 @@
 // Capa para postar: fundo no momento do refrão e o título, sem legenda. Renderizada pela composição Capa (npm run still).
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { Background } from "./backgrounds/Background";
+import { Scrim } from "./backgrounds/Scrim";
 import { DEFAULT_PALETTE } from "./LyricVideo";
 import { fontFor } from "./fonts";
 import { TitleCard } from "./TitleCard";
@@ -26,7 +27,9 @@ export const Cover: React.FC<LyricProps> = ({
         pulse={beatPulse(t, song.audio.bpm, song.audio.beats)}
         progress={frame / durationInFrames}
         file={backgroundFile}
+        start={clip?.start}
       />
+      <Scrim kind={style.background} palette={song.theme?.palette ?? DEFAULT_PALETTE} />
       {title && (
         <TitleCard title={title} font={fontFor(song.theme?.font)} alpha={1} />
       )}

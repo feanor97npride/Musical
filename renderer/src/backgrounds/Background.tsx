@@ -16,10 +16,11 @@ type Props = {
   intensity: number;
   pulse: number;
   progress: number; // 0 no início do vídeo, 1 no fim; só o sol usa
+  start?: number; // segundo da música em que o vídeo começa (cortes); só o fundo "video" usa
   file?: string; // imagem ou vídeo enviado pelo usuário; só os fundos "image" e "video" usam
 };
 
-export const Background: React.FC<Props> = ({ kind, palette, intensity, pulse, progress, file }) => {
+export const Background: React.FC<Props> = ({ kind, palette, intensity, pulse, progress, file, start = 0 }) => {
   switch (kind) {
     case "gradient":
       return (
@@ -39,7 +40,7 @@ export const Background: React.FC<Props> = ({ kind, palette, intensity, pulse, p
       return <ImageBackground file={file} />;
     case "video":
       if (!file) throw new Error("fundo de vídeo sem backgroundFile");
-      return <VideoBackground file={file} />;
+      return <VideoBackground file={file} start={start} />;
     case "solid":
       return (
         <AbsoluteFill style={{ backgroundColor: palette[0], filter: `brightness(${lightFactor(pulse, intensity)})` }} />

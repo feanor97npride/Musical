@@ -13,6 +13,7 @@ from engine.lyrics import flat_text, parse_lyrics
 from engine.postprocess import build_lines, split_by_counts
 from engine.schema import Audio, Song, valid_song_file, validate_song
 from engine.separate import separate_vocals, voice_dir
+from engine.sync_check import sync_warning
 
 
 def align(audio: Path, lyrics_text: str, language: str = "pt",
@@ -23,7 +24,9 @@ def align(audio: Path, lyrics_text: str, language: str = "pt",
     result = model.align(str(source), flat_text(lyrics), language=language, original_split=True)
     total = duration(audio)
     audio_info = Audio(file=audio.name, duration=total, bpm=bpm(audio))
-    return Song(language=language, audio=audio_info, lines=build_lines(lyrics, _groups(result, lyrics), total))
+    song = Song(language=language, audio=audio_info, lines=build_lines(lyrics, _groups(result, lyrics), total))
+    song.warning = sync_warning(result.all_words(), song.lines)
+    return song
 
 
 def is_cached(out_dir: Path, params: dict) -> bool:
@@ -73,6 +76,8 @@ def main(argv: list[str] | None = None) -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(song.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
     print_table(song)
+    if song.warning:
+        print(song.warning)
     return 0
 
 

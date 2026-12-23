@@ -29,17 +29,24 @@ def save(items: list[dict]) -> None:
     os.replace(tmp, QUEUE)
 
 
-def add(song: str, videos: list[Path], short: bool, lyrics: str, thumbnail: Path | None) -> None:
-    """Registra os vídeos prontos. O mesmo arquivo da mesma música nunca entra duas vezes."""
+def add(song: str, videos: list[Path], short: bool, lyrics: str, thumbnail: Path | None) -> str | None:
+    """Registra os vídeos prontos. Música (e formato) já enviada não entra de novo: devolve o aviso.
+    O que ainda não saiu do PC é trocado pela versão nova, sem somar duas versões na fila."""
     with LOCK:
         items = load()
-        known = {item["key"] for item in items}
+        same = [item for item in items if item["song"] == song and item["short"] == short]
+        # com sessão o envio já começou; se o arquivo dele sumiu, não há como retomar e a versão nova pode entrar
+        if any(item.get("video_id") or (item.get("session") and Path(item["video"]).is_file()) for item in same):
+            shape = "os Shorts" if short else "o vídeo completo"
+            return (f"aviso: {song} já foi enviada ao YouTube; {shape} novo(s) ficou(aram) só no PC, "
+                    "fora da fila de publicação")
+        items = [item for item in items if item not in same]
         for number, video in enumerate(videos):
-            key = f"{song}/{video.name}"
-            if key not in known:
-                items.append({"key": key, "song": song, "video": str(video), "short": short, "number": number,
-                              "lyrics": lyrics, "thumbnail": str(thumbnail) if thumbnail and not short else None})
+            items.append({"key": f"{song}/{video.name}", "song": song, "video": str(video), "short": short,
+                          "number": number, "lyrics": lyrics,
+                          "thumbnail": str(thumbnail) if thumbnail and not short else None})
         save(items)
+        return None
 
 
 def next_slot(short: bool, taken: set[str], now: datetime) -> str:
@@ -65,6 +72,9 @@ def publish_pending(dry_run: bool = False) -> int:
         for item in sorted(items, key=lambda item: item["short"]):  # o vídeo completo antes dos cortes
             if item.get("video_id") or not Path(item["video"]).is_file():
                 continue
+            size = Path(item["video"]).stat().st_size
+            if item.get("session") and item.get("size", size) != size:  # arquivo refeito: a sessão antiga não serve
+                item.pop("session")
             slot = item.get("publish_at") if item.get("session") else None
             slot = slot or next_slot(item["short"], {when for short, when in taken if short == item["short"]}, now)
             taken.add((item["short"], slot))
@@ -75,8 +85,8 @@ def publish_pending(dry_run: bool = False) -> int:
                 print(f"- {local}: {body['snippet']['title']}")
                 continue
 
-            def remember(session: str, item: dict = item, slot: str = slot) -> None:
-                item.update(session=session, publish_at=slot)
+            def remember(session: str, item: dict = item, slot: str = slot, size: int = size) -> None:
+                item.update(session=session, publish_at=slot, size=size)
                 save(items)
 
             item["video_id"] = youtube.upload(Path(item["video"]), body, item.get("session"), remember)

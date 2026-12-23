@@ -18,8 +18,11 @@ def queue_youtube(job: Job) -> None:
     inbox = os.environ.get("DRIVE_INPUT_DIR", "").strip()
     thumbnail = Path(inbox) / job.library_name / "miniatura.jpg" if inbox else None
     try:
-        publish.add(job.library_name, [exported_path(video, job.audio) for video in job.ready_videos],
-                    job.format == "vertical", job.lyrics.read_text(encoding="utf-8"), thumbnail)
+        warning = publish.add(job.library_name, [exported_path(video, job.audio) for video in job.ready_videos],
+                              job.format == "vertical", job.lyrics.read_text(encoding="utf-8"), thumbnail)
+        if warning:
+            logger.warning(warning)
+            job.add_warning(warning)
         if publish.auto_enabled():
             publish.publish_pending()
     except Exception:

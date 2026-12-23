@@ -93,6 +93,7 @@ class Song:
     lines: list[Line]
     theme: Theme | None = None
     version: int = 1
+    warning: str | None = None  # aviso do alinhador; não vai para o song.json
 
     def to_dict(self) -> dict:
         return {

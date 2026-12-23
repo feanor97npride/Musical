@@ -7,8 +7,9 @@ from pathlib import Path
 
 from engine.pipeline import OUTPUT
 from web import limites, telegram
+from web.drive_scan import current, file_part, signature, vertical_image  # noqa: F401
 from web.jobs import MAX_PENDING, JobQueue, QueueFull
-from web.library import IMAGE_SUFFIXES, load_song, lone_mp3, song_files
+from web.library import load_song, lone_mp3, song_files
 
 logger = logging.getLogger(__name__)
 STATE = OUTPUT / "drive-auto.json"  # fora do Git: nome da pasta -> assinatura dos arquivos já processados
@@ -20,41 +21,6 @@ MIN_INTERVAL = 5
 
 def enabled() -> bool:
     return os.environ.get("DRIVE_AUTO", "").strip().lower() in ("1", "true", "sim", "yes")
-
-
-def song_paths(folder: Path) -> list[Path] | None:
-    """Arquivos que definem a música: MP3, TXT (se houver) e a primeira imagem. None se a pasta não é uma música válida."""
-    files = song_files(folder)
-    if files is not None:
-        return [path for path in files if path is not None]
-    mp3 = lone_mp3(folder)  # sem TXT: a letra vem da transcrição
-    if mp3 is None:
-        return None
-    images = sorted(path for path in folder.iterdir() if path.is_file() and path.suffix.lower() in IMAGE_SUFFIXES)
-    return [mp3, *images[:1]]
-
-
-def vertical_image(folder: Path) -> Path | None:
-    """Imagem 9:16 opcional (nome terminado em "9x16"), usada no vídeo vertical no lugar da primeira."""
-    return next((path for path in sorted(folder.iterdir())
-                 if path.suffix.lower() in IMAGE_SUFFIXES and path.stem.lower().endswith("9x16")), None)
-
-
-def signature(folder: Path) -> str | None:
-    """Nome, tamanho e data de cada arquivo da música. None se a pasta não é uma música válida ou há arquivo vazio."""
-    files = song_paths(folder)
-    if files is None:
-        return None
-    tall = vertical_image(folder)
-    if tall and tall not in files:
-        files = [*files, tall]
-    parts = []
-    for path in files:
-        stat = path.stat()
-        if stat.st_size == 0:  # o Drive ainda está gravando o arquivo
-            return None
-        parts.append(f"{path.name}:{stat.st_size}:{int(stat.st_mtime)}")
-    return "|".join(parts)
 
 
 def load_state() -> dict[str, str] | None:
@@ -73,14 +39,8 @@ def save_state(state: dict[str, str]) -> None:
     os.replace(tmp, STATE)
 
 
-def current(root: Path) -> dict[str, str]:
-    """Assinatura de cada música válida da pasta de entrada."""
-    found = {folder.name: signature(folder) for folder in sorted(root.iterdir()) if folder.is_dir()}
-    return {name: sig for name, sig in found.items() if sig}
-
-
-def create_jobs(queue: JobQueue, root: Path, name: str, preset: str) -> None:
-    """Um job por formato do atalho. ValueError = música que não dá para gerar (grande demais, letra vazia)."""
+def create_jobs(queue: JobQueue, root: Path, name: str, preset: str) -> list:
+    """Um job por formato do atalho (devolve os jobs). ValueError = música que não dá para gerar (grande demais, letra vazia)."""
     song = load_song(root, name)
     if song is None:
         raise ValueError("a pasta precisa de exatamente um MP3 e um TXT")
@@ -92,9 +52,21 @@ def create_jobs(queue: JobQueue, root: Path, name: str, preset: str) -> None:
     if tall and tall.stat().st_size > limites.MAX_IMAGE_BYTES:
         raise ValueError("a imagem 9:16 passa do limite de tamanho")
     tall_image = (tall.read_bytes(), tall.suffix.lower()) if tall else None
+    jobs = []
     for video_format, cuts in PRESETS[preset]:
         picture = tall_image if video_format == "vertical" and tall_image else image
-        queue.create(f"{name}.mp3", audio, lyrics, "karaoke", background, None, cuts, picture, video_format, library_name=name)
+        job = queue.create(f"{name}.mp3", audio, lyrics, "karaoke", background, None, cuts, picture, video_format, library_name=name)
+        jobs.append(job)
+    return jobs
+
+
+def finish_generations(state: dict[str, str], generating: dict) -> None:
+    """A pasta só é marcada como feita quando todos os jobs dela terminam. Se o PC reiniciar antes, ela volta à fila."""
+    for name, (jobs, sig) in list(generating.items()):
+        if all(job.status in ("done", "error") for job in jobs):  # erro e cancelado também contam: não repete sozinho
+            del generating[name]
+            state[name] = sig
+            save_state(state)
 
 
 def start_transcription(queue: JobQueue, root: Path, name: str, sig: str, transcribing: dict) -> None:
@@ -116,7 +88,12 @@ def finish_transcriptions(root: Path, state: dict[str, str], transcribing: dict)
         try:
             text = job.transcript.read_text(encoding="utf-8") if job.status == "done" else ""
             if text.strip():
-                (root / name / "letra.txt").write_text(text, encoding="utf-8", newline="")  # newline="": sem \r\n extra no Windows
+                mp3 = lone_mp3(root / name)  # um TXT pode ter chegado durante a transcrição, ou o MP3 mudou
+                if mp3 is None or sig.split("|")[0] != file_part(mp3):
+                    logger.info("Drive automático: a pasta %s mudou; a letra transcrita foi descartada", name)
+                    continue
+                with (root / name / "letra.txt").open("x", encoding="utf-8", newline="") as file:  # "x": nunca sobrescreve
+                    file.write(text)  # newline="": sem \r\n extra no Windows
                 logger.info("Drive automático: letra de %s gravada em letra.txt", name)
                 continue
         except OSError:
@@ -129,12 +106,14 @@ def finish_transcriptions(root: Path, state: dict[str, str], transcribing: dict)
 
 
 def scan_once(queue: JobQueue, root: Path, state: dict[str, str], waiting: dict[str, str], preset: str,
-              transcribing: dict | None = None) -> None:
+              transcribing: dict | None = None, generating: dict | None = None) -> None:
     """Gera as músicas novas ou alteradas que ficaram iguais em duas varreduras seguidas (sem TXT, transcreve antes)."""
     transcribing = {} if transcribing is None else transcribing
+    generating = {} if generating is None else generating
+    finish_generations(state, generating)
     finish_transcriptions(root, state, transcribing)
     for name, sig in current(root).items():
-        if state.get(name) == sig or name in transcribing:
+        if state.get(name) == sig or name in transcribing or name in generating:
             continue
         if waiting.get(name) != sig:  # primeira vez que vê esta versão: espera a próxima varredura
             waiting[name] = sig
@@ -150,7 +129,10 @@ def scan_once(queue: JobQueue, root: Path, state: dict[str, str], waiting: dict[
                 waiting.pop(name, None)
                 logger.info("Drive automático: %s sem TXT, transcrevendo a letra", name)
                 continue  # o estado só é salvo quando a transcrição termina
-            create_jobs(queue, root, name, preset)
+            generating[name] = (create_jobs(queue, root, name, preset), sig)
+            waiting.pop(name, None)
+            logger.info("Drive automático: %s na fila (%s)", name, preset)
+            continue  # o estado só é salvo quando os jobs terminam
         except QueueFull:
             return
         except ValueError as error:  # não adianta tentar de novo até a pasta mudar
@@ -161,7 +143,6 @@ def scan_once(queue: JobQueue, root: Path, state: dict[str, str], waiting: dict[
         state[name] = sig
         waiting.pop(name, None)
         save_state(state)
-        logger.info("Drive automático: %s na fila (%s)", name, preset)
 
 
 def watch(queue: JobQueue) -> None:
@@ -177,6 +158,7 @@ def watch(queue: JobQueue) -> None:
     state: dict[str, str] | None = load_state()
     waiting: dict[str, str] = {}
     transcribing: dict = {}  # pasta -> (job de transcrição, assinatura do MP3 sem letra)
+    generating: dict = {}  # pasta -> (jobs de vídeo, assinatura): ainda não terminaram
     while True:
         try:
             if root.is_dir():  # Drive desligado: espera ele voltar
@@ -184,7 +166,7 @@ def watch(queue: JobQueue) -> None:
                     state = current(root)
                     save_state(state)
                     logger.info("Drive automático ligado: %d música(s) já na pasta; só as novas serão geradas", len(state))
-                scan_once(queue, root, state, waiting, preset, transcribing)
+                scan_once(queue, root, state, waiting, preset, transcribing, generating)
         except Exception:  # nada pode matar a thread
             logger.exception("erro na varredura do Drive automático")
         time.sleep(interval)

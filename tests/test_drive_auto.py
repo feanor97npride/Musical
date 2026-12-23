@@ -11,9 +11,11 @@ class FilaFalsa:
     def __init__(self) -> None:
         self.jobs: dict = {}
         self.criados: list[tuple] = []
+        self.gerando: dict = {}  # o "em andamento" que o watch guarda entre as varreduras
 
-    def create(self, *args, **kwargs) -> None:
+    def create(self, *args, **kwargs) -> SimpleNamespace:
         self.criados.append((args, kwargs))
+        return SimpleNamespace(status="done")  # job que já terminou: a pasta é marcada na varredura seguinte
 
 
 class Parar(BaseException):
@@ -40,7 +42,7 @@ def musica(root, nome="Musica A", letra="primeiro verso", imagem=False):
 
 def varrer(fila, root, state, waiting, vezes=2, preset="full"):
     for _ in range(vezes):
-        drive_auto.scan_once(fila, root, state, waiting, preset)
+        drive_auto.scan_once(fila, root, state, waiting, preset, generating=fila.gerando)
 
 
 def test_musica_nova_so_e_gerada_na_segunda_varredura_igual(pasta):
@@ -50,6 +52,8 @@ def test_musica_nova_so_e_gerada_na_segunda_varredura_igual(pasta):
     assert fila.criados == []  # primeira vez que viu: o Drive pode ainda estar gravando
     varrer(fila, pasta, state, waiting, vezes=1)
     assert len(fila.criados) == 2
+    assert state == {}  # só é marcada quando os jobs terminam
+    varrer(fila, pasta, state, waiting, vezes=1)
     assert "Musica A" in state
     varrer(fila, pasta, state, waiting, vezes=3)
     assert len(fila.criados) == 2  # não gera de novo

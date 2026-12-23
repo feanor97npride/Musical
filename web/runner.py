@@ -11,7 +11,7 @@ from engine.pipeline import ROOT
 from web.launcher.windows import kill_tree
 
 if TYPE_CHECKING:
-    from web.jobs import Job
+    from web.job import Job
 
 JOB_TIMEOUT = 60 * 60  # segundos; shortcut: 60 min por job, subir se um render real passar disso
 # caminho do PC (absoluto com \ ou /, ou relativo com \): não vai para o navegador; "1/2" não é caminho

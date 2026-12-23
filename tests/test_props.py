@@ -101,8 +101,12 @@ def test_fundo_imagem_copia_a_imagem_e_grava_o_caminho(files, tmp_path):
     props = build_props(song, audio, "karaoke", "image", None, public_audio=public,
                         background_image=image_file, public_bg=tmp_path / "bg")
     assert props["style"]["background"] == "image"
-    assert props["backgroundFile"] == "bg/musica-abc.jpg"
-    assert (tmp_path / "bg" / "musica-abc.jpg").read_bytes() == b"jpg"
+    assert props["backgroundFile"].startswith("bg/musica-abc-")
+    assert (tmp_path / props["backgroundFile"]).read_bytes() == b"jpg"
+    image_file.write_bytes(b"outra")  # trocar a imagem muda o props (e o vídeo é refeito)
+    again = build_props(song, audio, "karaoke", "image", None, public_audio=public,
+                        background_image=image_file, public_bg=tmp_path / "bg")
+    assert again["backgroundFile"] != props["backgroundFile"]
 
 
 def test_fundo_imagem_sem_arquivo_e_recusado(files, tmp_path):
@@ -135,3 +139,15 @@ def test_titulo_entra_no_props_e_sem_titulo_nao_aparece(files):
     song, audio, public = files
     assert build_props(song, audio, public_audio=public, title="Tua Presença")["title"] == "Tua Presença"
     assert "title" not in build_props(song, audio, public_audio=public)
+
+
+def test_copias_antigas_em_public_sao_apagadas(files):
+    import os
+    song, audio, public = files
+    public.mkdir(parents=True, exist_ok=True)
+    velho, novo = public / "velho.mp3", public / "novo.mp3"
+    velho.write_bytes(b"a")
+    novo.write_bytes(b"b")
+    os.utime(velho, (0, 0))
+    build_props(song, audio, public_audio=public)
+    assert not velho.exists() and novo.exists()

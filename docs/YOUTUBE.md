@@ -19,6 +19,8 @@ e até lá dá para revisar, mudar o texto ou apagar no YouTube Studio. Sempre m
 
 ## Bom saber
 - Só entram na fila os vídeos gerados das pastas do Drive **depois** desta atualização.
+- Música já enviada não entra de novo na fila (cada formato conta à parte). O vídeo novo fica só no PC e aparece um aviso.
+  Vídeo que ainda não foi enviado é trocado pela versão mais nova.
 - A fila fica em `output\youtube\fila.json`. Não apague: os vídeos seriam enviados de novo.
 - A miniatura do vídeo completo exige canal com telefone verificado.
 - Com `YOUTUBE_AUTO=1`, não rode `publicar.bat` enquanto o programa estiver gerando vídeos.

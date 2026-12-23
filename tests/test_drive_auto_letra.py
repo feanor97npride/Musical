@@ -11,11 +11,13 @@ class FilaFalsa:
     def __init__(self) -> None:
         self.jobs: dict = {}
         self.criados: list[tuple] = []
+        self.gerando: dict = {}
         self.letras: list[tuple] = []
         self.job_letra = SimpleNamespace(status="queued", message="", transcript=None)
 
-    def create(self, *args, **kwargs) -> None:
+    def create(self, *args, **kwargs) -> SimpleNamespace:
         self.criados.append((args, kwargs))
+        return SimpleNamespace(status="done")
 
     def create_letra(self, filename: str, audio: bytes) -> SimpleNamespace:
         self.letras.append((filename, audio))
@@ -35,7 +37,7 @@ def pasta(tmp_path, monkeypatch):
 
 def varrer(fila, root, state, waiting, transcribing, vezes=1):
     for _ in range(vezes):
-        drive_auto.scan_once(fila, root, state, waiting, "full", transcribing)
+        drive_auto.scan_once(fila, root, state, waiting, "full", transcribing, fila.gerando)
 
 
 def test_mp3_sem_txt_so_transcreve_na_segunda_varredura_igual(pasta):
