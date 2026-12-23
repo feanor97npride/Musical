@@ -20,13 +20,40 @@ SECTION_BY_MARKER = {
     "pre-refrao": "verse",
     "final chorus": "chorus",
 }
-MARKER = re.compile(r"\[(.*)\]")
+MARKER = re.compile(r"\[(.*)\]\s*:?")
+REPEAT = re.compile(r"\(\s*(x\s*\d+|\d+\s*x)\s*\)|\b(x\s*\d+|\d+\s*x)\b|:")  # "(2x)", "x2", "2x" e ":"
+# só estas palavras podem acompanhar "refrão", "verso" ou "ponte": "Antes do Refrão" não é um refrão
+QUALIFIERS = {"final", "ultimo", "ultima", "primeiro", "segundo", "terceiro", "principal", "repete", "repetir", "bis", "do"}
+WORDS = (("chorus", ("refrao", "chorus", "coro")), ("bridge", ("ponte", "bridge")), ("verse", ("verso", "verse", "estrofe")))
 
 
 def marker_name(text: str) -> str:
     """Nome do marcador sem acento, em minúsculas e sem o número ("Verse 1" vira "verse")."""
     plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
-    return re.sub(r"\s*\d+$", "", plain.strip().lower())
+    return re.sub(r"\s*\d+$", "", REPEAT.sub(" ", plain.lower()).strip())
+
+
+def section_of(marker: str) -> str | None:
+    """Seção do marcador; None se não for conhecido. "Refrão Final" e "Último Refrão" são refrão."""
+    name = marker_name(marker)
+    name = re.sub(r"\([^)]*\)", " ", name).strip()  # entre colchetes, "(suave)" é só uma anotação
+    if name in SECTION_BY_MARKER:
+        return SECTION_BY_MARKER[name]
+    words = re.split(r"[\s-]+", name)
+    if "pre" in words:
+        return "verse"
+    return next((section for section, keys in WORDS
+                 if any(key in words for key in keys) and all(w in keys or w in QUALIFIERS or w.isdigit() for w in words)), None)
+
+
+def _marker(line: str) -> str | None:
+    """Nome do marcador em linha própria: "[...]" ou um nome conhecido seguido de ":" ("Refrão:")."""
+    found = MARKER.fullmatch(line)
+    if found:
+        return found.group(1)
+    if line.endswith(":") and marker_name(line) in SECTION_BY_MARKER:  # só o nome exato, para não engolir verso
+        return line
+    return None
 
 
 def parse_lyrics(text: str) -> list[dict]:
@@ -37,9 +64,9 @@ def parse_lyrics(text: str) -> list[dict]:
         line = raw.strip()
         if not line:
             continue
-        marker = MARKER.fullmatch(line)
-        if marker:
-            section = SECTION_BY_MARKER.get(marker_name(marker.group(1)), "other")
+        marker = _marker(line)
+        if marker is not None:
+            section = section_of(marker) or "other"
             continue
         lines.append({"text": line, "section": section})
     return lines
@@ -47,8 +74,8 @@ def parse_lyrics(text: str) -> list[dict]:
 
 def unknown_markers(text: str) -> list[str]:
     """Marcadores em linha própria que o parser não conhece (eles viram seção 'other')."""
-    names = (MARKER.fullmatch(raw.strip()) for raw in text.lstrip("﻿").splitlines())
-    return [m.group(1) for m in names if m and marker_name(m.group(1)) not in SECTION_BY_MARKER]
+    names = (_marker(raw.strip()) for raw in text.lstrip("﻿").splitlines())
+    return [name for name in names if name is not None and section_of(name) is None]
 
 
 def read_lyrics_file(path: Path) -> str:

@@ -76,7 +76,7 @@ class JobQueue:
             if job.finished and job.finished < limite:
                 del self.jobs[job_id]
                 shutil.rmtree(job.folder, ignore_errors=True)  # a saída em output/ fica: é o cache das próximas gerações
-        if self._pending.qsize() >= MAX_PENDING:
+        if sum(job.status == "queued" for job in self.jobs.values()) >= MAX_PENDING:  # cancelados não contam
             raise QueueFull("muitos envios na fila: espere um terminar e tente de novo")
 
     def start(self) -> None:
@@ -90,6 +90,8 @@ class JobQueue:
     def _work(self) -> None:
         while True:
             job = self._pending.get()
+            if job.status == "error":  # cancelado enquanto esperava
+                continue
             try:
                 self._execute(job)
             except Exception:  # um erro fora da pipeline não pode parar a fila inteira

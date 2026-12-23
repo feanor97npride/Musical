@@ -31,7 +31,9 @@ def make_cover(video: Path, audio: Path, props: Path, clip: tuple[float, float] 
     dst = cover_path(video, audio)
     if dst.exists() and dst.stat().st_mtime >= props.stat().st_mtime and not force:
         return "pulado (cache)"
-    song = json.loads((video.parent / "song.json").read_text(encoding="utf-8"))
+    # o props tem os tempos que foram para o vídeo (com --offset); o song.json é a reserva
+    song = json.loads(props.read_text(encoding="utf-8")).get("song") \
+        or json.loads((video.parent / "song.json").read_text(encoding="utf-8"))
     npm = shutil.which("npm")  # no Windows é npm.CMD; sem o caminho completo o Windows não acha
     if npm is None:
         raise RuntimeError("npm não encontrado: instale o Node.js 18 ou superior")

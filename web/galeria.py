@@ -86,6 +86,9 @@ def build_router(queue: JobQueue, check_token: Callable) -> APIRouter:
                    for job in queue.jobs.values())
         if busy:  # a pipeline ainda escreve nessa pasta: apagar agora deixaria o job sem arquivos
             raise HTTPException(409, "esta música ainda está sendo gerada")
-        shutil.rmtree(folder)
+        try:
+            shutil.rmtree(folder)
+        except OSError:  # no Windows, um vídeo aberto não pode ser apagado
+            raise HTTPException(409, "não consegui apagar tudo: feche o vídeo (ou o programa que o usa) e tente de novo")
 
     return router

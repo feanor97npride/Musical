@@ -1,4 +1,5 @@
 # Rotas da letra pelo áudio: envia o MP3, acompanha pelo /jobs e baixa o texto gerado para revisão.
+import time
 from collections.abc import Callable
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -21,6 +22,8 @@ def build_router(queue: JobQueue, check_token: Callable, find: Callable[[str], J
         job.cancelled, job.message = True, "cancelado pelo usuário"
         if job.process is not None:
             kill_tree(job.process)
+        elif job.status == "queued":  # ainda na fila: termina já e libera a vaga
+            job.status, job.stage, job.finished = "error", "Cancelado", time.time()
         return {"ok": True}
 
     @router.post("/letra", dependencies=[Depends(check_token)])

@@ -49,6 +49,8 @@ def create_from_video(queue: JobQueue, data: bytes, filename: str, lyrics: str, 
                             image, video_format, texts, source_video=source if background == "video" else None)
     except ValueError as error:
         raise HTTPException(400, str(error))
+    except subprocess.CalledProcessError:  # o ffmpeg abriu o arquivo e não conseguiu ler
+        raise HTTPException(400, "não consegui ler este vídeo: exporte de novo como MP4 e envie outra vez")
     except (RuntimeError, subprocess.SubprocessError) as error:  # ffmpeg ausente, com falha ou travado
         raise HTTPException(500, f"não consegui preparar o vídeo: {type(error).__name__}")
     finally:

@@ -4,7 +4,7 @@ import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { lightFactor } from "../timing";
 
 const stops = (colors: string[], shift: number) =>
-  colors.map((color, i) => `${color} ${Math.round((i / Math.max(colors.length - 1, 1)) * 100 + shift)}%`).join(", ");
+  colors.map((color, i) => `${color} ${((i / Math.max(colors.length - 1, 1)) * 100 + shift).toFixed(3)}%`).join(", ");
 
 export const Gradient: React.FC<{ palette: string[]; intensity: number; pulse: number }> = ({ palette, intensity, pulse }) => {
   const frame = useCurrentFrame();

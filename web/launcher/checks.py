@@ -71,6 +71,8 @@ def preflight(env: Mapping[str, str], in_use: Callable[[int], bool] = port_in_us
     elif not env.get("ACCESS_TOKEN", "").strip():
         plan.warnings.append("ACCESS_TOKEN vazio: o túnel NÃO será aberto (qualquer um usaria seu computador)")
         plan.cloudflared = None
+    elif len(env["ACCESS_TOKEN"].strip()) < 16:
+        plan.warnings.append("ACCESS_TOKEN curto: com o túnel aberto, use uma senha de 16 caracteres ou mais")
     if not env.get("THEME_API_KEY", "").strip():
         plan.warnings.append("THEME_API_KEY vazio: o fundo vai usar o tema padrão")
     return plan

@@ -29,10 +29,20 @@ def _prune(folder: Path) -> None:
             pass
 
 
+def shift_song(song: dict, offset: float) -> None:
+    """Desloca todos os tempos (legenda adiantada ou atrasada), sem sair da duração da música."""
+    if not offset:
+        return
+    end = song["audio"]["duration"]
+    for line in song["lines"]:
+        for item in (line, *line["words"]):
+            item["start"], item["end"] = (round(min(max(item[key] + offset, 0), end), 3) for key in ("start", "end"))
+
+
 def build_props(song_path: Path, audio_path: Path, subtitle: str = "highlight", background: str = "gradient",
                 clip: tuple[float, float] | None = None, public_audio: Path = PUBLIC_AUDIO,
                 background_image: Path | None = None, public_bg: Path = PUBLIC_BG, fmt: str = "vertical",
-                title: str | None = None) -> dict:
+                title: str | None = None, offset: float = 0.0) -> dict:
     song = json.loads(song_path.read_text(encoding="utf-8"))
     errors = validate_song(song)
     if errors:
@@ -45,6 +55,8 @@ def build_props(song_path: Path, audio_path: Path, subtitle: str = "highlight", 
         raise ValueError(f"fundo {background} sem o arquivo enviado")
     if clip is not None and not 0 <= clip[0] < clip[1] <= song["audio"]["duration"]:
         raise ValueError("clip fora da duração da música")
+    if offset:
+        shift_song(song, offset)
     name = _audio_name(audio_path, song)
     public_audio.mkdir(parents=True, exist_ok=True)
     _prune(public_audio)

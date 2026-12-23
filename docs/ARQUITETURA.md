@@ -90,7 +90,9 @@ Arquivo `.txt` em UTF-8.
 - Sem marcador, a seção é `verse`.
 - Escreva a letra completa, sem abreviações como "(2x)", porque o alinhador se perde em repetições abreviadas.
 
-Mapeamento de seções: Verso/Verse → `verse`, Refrão/Chorus/Final Chorus → `chorus`, Ponte/Bridge → `bridge`, Intro → `intro`, Outro → `outro`, Pre-Chorus → `verse`, qualquer outro → `other`. Número no fim do marcador é ignorado (`[Verse 1]` vale como `[Verse]`).
+Mapeamento de seções: Verso/Verse → `verse`, Refrão/Chorus/Final Chorus → `chorus`, Ponte/Bridge → `bridge`, Intro → `intro`, Outro → `outro`, Pre-Chorus → `verse`, qualquer outro → `other`. Número no fim, `(2x)`, `x2` e `:` são ignorados (`[Verse 1]` vale como `[Verse]`); `[Refrão Final]` e `[Último Refrão]` são refrão; `Refrão:` sozinho na linha também marca a seção.
+
+Se a legenda inteira ficar adiantada ou atrasada, `python -m engine.pipeline ... --offset 0.3` soma os segundos a todos os tempos (negativo adianta); o `song.json` não muda.
 
 Depois de alinhar, se muitas palavras ficarem sem tempo ou com confiança muito baixa, `engine/sync_check.py` avisa que a legenda pode estar fora de sincronia (o vídeo é gerado mesmo assim). O aviso fica em `output/<slug>/aviso-sincronia.txt` e aparece no terminal, na página e no Telegram.
 

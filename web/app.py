@@ -165,6 +165,8 @@ def job_video(job_id: str, n: int | None = None) -> FileResponse:
         n = 0
     if not 0 <= n < len(job.ready_videos):  # só os arquivos da lista do job; o cliente não escolhe caminho
         raise HTTPException(404, "corte não encontrado")
+    if not Path(job.ready_videos[n]).is_file():
+        raise HTTPException(404, "este vídeo foi apagado")
     return FileResponse(job.ready_videos[n], media_type="video/mp4")
 
 
@@ -173,7 +175,11 @@ def job_pack(job_id: str) -> FileResponse:
     job = _find(job_id)
     if job.status != "done" or not job.ready_videos:
         raise HTTPException(409, "o vídeo ainda não está pronto")
-    return FileResponse(build_pack(job), media_type="application/zip", filename=f"{job.audio.stem}-pacote.zip")
+    try:
+        pack = build_pack(job)
+    except FileNotFoundError:
+        raise HTTPException(404, "os arquivos deste vídeo foram apagados")
+    return FileResponse(pack, media_type="application/zip", filename=f"{job.audio.stem}-pacote.zip")
 
 
 @app.post("/lyrics", dependencies=[Depends(_check_token)])

@@ -20,7 +20,7 @@ export const Sunrise: React.FC<{ palette: string[]; intensity: number; pulse: nu
     const horizon = height * 0.62;
     const top = height * 0.18;
     const y = horizon - (horizon - top) * sunHeight(progress);
-    const radius = width * 0.14;
+    const radius = Math.min(width, height) * 0.14; // no 16:9, pela altura, para o sol não sair cortado
 
     // céu: a paleta vai da mais escura (em cima) à mais clara (no horizonte); abaixo do horizonte, a mais escura
     const sky = ctx.createLinearGradient(0, 0, 0, horizon);

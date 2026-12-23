@@ -16,7 +16,7 @@ from engine.cuts import plan_cuts
 from engine.cover import export_with_cover
 from engine.lyrics import read_lyrics_file, unknown_markers
 from engine.names import make_slug, variant_name
-from engine.props import BACKGROUNDS, SUBTITLE_STYLES, build_props, parse_clip
+from engine.props import BACKGROUNDS, SUBTITLE_STYLES, build_props, parse_clip, shift_song
 from engine.render import render_all
 from engine.separate import voice_dir
 from engine.schema import write_song
@@ -92,7 +92,7 @@ def _props(job: Job) -> str | None:
     else:
         background = image.ensure_background(job.out, job.args.background_image, job.args.force, job.args.format) if job.args.background == "image" else None
     title = getattr(job.args, "title", None) or job.args.audio.stem.replace("_", " ").strip()  # sem título, o nome do MP3
-    props = build_props(job.song, job.args.audio, job.args.style, job.args.background, job.args.clip, background_image=background, fmt=job.args.format, title=title)
+    props = build_props(job.song, job.args.audio, job.args.style, job.args.background, job.args.clip, background_image=background, fmt=job.args.format, title=title, offset=getattr(job.args, "offset", 0.0))
     job.new_props = json.dumps(props, ensure_ascii=False, indent=2)
     return None
 
@@ -100,6 +100,7 @@ def _props(job: Job) -> str | None:
 def _cut_jobs(job: Job) -> list[Job]:
     """Um job por corte: mesmo estilo e fundo, cada um com o clip do seu trecho."""
     song = json.loads(job.song.read_text(encoding="utf-8"))
+    shift_song(song, getattr(job.args, "offset", 0.0))  # os cortes são planejados nos mesmos tempos da legenda
     return [Job(argparse.Namespace(**{**vars(job.args), "clip": clip}), job.lyrics, job.out)
             for clip in plan_cuts(song, job.args.cuts)]
 
@@ -159,6 +160,7 @@ def build_options() -> argparse.ArgumentParser:
     parser.add_argument("--background-image", type=Path, default=None, help="imagem JPG/PNG para o fundo image, ou vídeo MP4 cortado para o fundo video")
     parser.add_argument("--format", default="vertical", choices=["vertical", "horizontal"], help="vertical 9:16 (Shorts, TikTok) ou horizontal 16:9 (YouTube)")
     parser.add_argument("--clip", type=parse_clip, default=None, help="início:fim em segundos, ex.: 30:75")
+    parser.add_argument("--offset", type=float, default=0.0, help="segundos somados à legenda: 0.3 atrasa, -0.3 adianta")
     parser.add_argument("--cuts", type=float, default=None, help="um vídeo por corte de cerca de N segundos, ex.: 30")
     parser.add_argument("--export", action="store_true", help="também gera uma cópia pronta para postar em para-postar/")
     parser.add_argument("--no-separate", action="store_true", help="não separar vocais com Demucs")
