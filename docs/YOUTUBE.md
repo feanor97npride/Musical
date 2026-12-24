@@ -29,3 +29,11 @@ e até lá dá para revisar, mudar o texto ou apagar no YouTube Studio. Sempre m
 - Se um envio for interrompido e o horário marcado já tiver passado, o vídeo ganha o próximo horário livre.
 - Se o YouTube recusar um vídeo (título inválido, por exemplo), os outros seguem. O recusado só é tentado de novo
   quando você roda `publicar.bat`.
+
+## Mix (várias músicas num vídeo longo)
+- `mix.bat --simular` mostra quais músicas entrariam.
+- `mix.bat` junta até 12 vídeos completos (16:9), primeiro as que ainda não entraram em mix, e põe na fila
+  com um capítulo por música. `mix.bat --max 6` limita a quantidade. Precisa de pelo menos 3.
+- Com `MIX_AUTO=5` no `.env`, o programa monta um mix sozinho a cada 5 músicas novas.
+- Só entram músicas que ainda têm pasta no Drive de entrada. Os arquivos ficam em `output\mix`.
+- Não gasta crédito de música nem de imagem.

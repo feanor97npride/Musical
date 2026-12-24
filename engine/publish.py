@@ -80,6 +80,16 @@ def add(song: str, videos: list[Path], short: bool, lyrics: str, thumbnail: Path
         return None
 
 
+def add_mix(video: Path, titles: list[str], starts: list[int]) -> None:
+    """Registra um mix: vídeo longo, com um capítulo por música."""
+    with queue_lock():
+        items = load()
+        items.append({"key": f"mix/{video.name}", "song": "Mix", "video": str(video), "short": False,
+                      "number": sum("mix" in item for item in items), "lyrics": "", "thumbnail": None,
+                      "mix": {"titles": titles, "starts": starts}})
+        save(items)
+
+
 def next_slot(short: bool, taken: set[str], now: datetime) -> str:
     """Próximo horário livre (hora do computador), em UTC, no formato que o YouTube aceita."""
     name, default = HOURS[short]
@@ -115,8 +125,7 @@ def _preview() -> int:
         if not item.get("session") or _expired(item["publish_at"]):
             item.pop("publish_at", None)
             item["publish_at"] = _slot(item, items)
-        title = youtube_text.body(item["song"], item["short"], item["number"], item["lyrics"],
-                                  item["publish_at"])["snippet"]["title"]
+        title = youtube_text.body_for(item, item["publish_at"])["snippet"]["title"]
         print(f"- {publish_send.local_time(item['publish_at'])}: {title}")
     return len(waiting)
 

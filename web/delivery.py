@@ -4,7 +4,7 @@ import os
 import shutil
 from pathlib import Path
 
-from engine import publish
+from engine import mix, publish
 from engine.export import exported_path
 from engine.posting import parts_text
 from web import youtube_auto
@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 
 def queue_youtube(job: Job) -> None:
-    """Põe os vídeos na fila do YouTube e, com YOUTUBE_AUTO=1, já envia. Falha aqui não atrapalha o resto."""
+    """Põe os vídeos na fila do YouTube e, com YOUTUBE_AUTO=1, já envia. Falha aqui não atrapalha o resto. Com MIX_AUTO, monta o mix."""
     inbox = os.environ.get("DRIVE_INPUT_DIR", "").strip()
     thumbnail = Path(inbox) / job.library_name / "miniatura.jpg" if inbox else None
     try:
@@ -24,6 +24,11 @@ def queue_youtube(job: Job) -> None:
         if warning:
             logger.warning(warning)
             job.add_warning(warning)
+        if job.format == "horizontal":
+            try:
+                mix.auto()
+            except Exception:  # o mix falhar não pode segurar o envio dos vídeos
+                logger.exception("não consegui montar o mix; rode mix.bat para tentar de novo")
         if publish.auto_enabled():
             problem = youtube_auto.send()
             if problem:

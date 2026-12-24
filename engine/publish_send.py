@@ -39,7 +39,7 @@ def send_video(item: dict, slot_for: Callable[[dict], str], expired: Callable[[s
             return False
         del item["video_id"], item["session"], item["publish_at"]
     slot = (item.get("publish_at") if item.get("session") else None) or slot_for(item)
-    body = youtube_text.body(item["song"], item["short"], item["number"], item["lyrics"], slot)
+    body = youtube_text.body_for(item, slot)
 
     def remember(session: str) -> None:
         item.update(session=session, publish_at=slot, size=size)
