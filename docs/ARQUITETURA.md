@@ -94,6 +94,8 @@ Mapeamento de seções: Verso/Verse → `verse`, Refrão/Chorus/Final Chorus →
 
 Se a legenda inteira ficar adiantada ou atrasada, `python -m engine.pipeline ... --offset 0.3` soma os segundos a todos os tempos (negativo adianta); o `song.json` não muda.
 
+Quando a última palavra de um verso começa mais de 3 s depois da penúltima, a voz continuou, parou antes dela e não há voz onde ela foi posta (só com a voz separada), `engine/held.py` a coloca logo após a penúltima e encerra o verso quando a voz para (vale também para músicas já alinhadas, na próxima geração).
+
 Depois de alinhar, se muitas palavras ficarem sem tempo ou com confiança muito baixa, `engine/sync_check.py` avisa que a legenda pode estar fora de sincronia (o vídeo é gerado mesmo assim). O aviso fica em `output/<slug>/aviso-sincronia.txt` e aparece no terminal, na página e no Telegram.
 
 ## Contrato: `song.json` (versão 1)

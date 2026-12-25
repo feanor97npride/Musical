@@ -3,15 +3,17 @@ import argparse
 import json
 import os
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 import stable_whisper
 from dotenv import load_dotenv
 
+from engine import held
 from engine.audio import bpm, duration
 from engine.lyrics import flat_text, parse_lyrics
 from engine.postprocess import build_lines, split_by_counts
-from engine.schema import Audio, Song, valid_song_file, validate_song
+from engine.schema import Audio, Line, Song, Word, valid_song_file, validate_song
 from engine.separate import separate_vocals, voice_dir
 from engine.sync_check import sync_warning
 
@@ -24,9 +26,20 @@ def align(audio: Path, lyrics_text: str, language: str = "pt",
     result = model.align(str(source), flat_text(lyrics), language=language, original_split=True)
     total = duration(audio)
     audio_info = Audio(file=audio.name, duration=total, bpm=bpm(audio))
-    song = Song(language=language, audio=audio_info, lines=build_lines(lyrics, _groups(result, lyrics), total))
+    song = Song(language=language, audio=audio_info,
+                lines=build_lines(lyrics, _groups(result, lyrics), total))
+    if separate:  # no áudio misturado, "a voz parou" mediria a banda
+        song.lines = _held(song.lines, source)
     song.warning = sync_warning(result.all_words(), song.lines)
     return song
+
+
+def _held(lines: list[Line], voice: Path) -> list[Line]:
+    """Traz de volta a última palavra que o alinhador jogou para depois de um solo (engine/held.py)."""
+    data = [asdict(line) for line in lines]
+    if not held.fix_lines(data, lambda: held.loudness(voice)):
+        return lines
+    return [Line(**{**line, "words": [Word(**word) for word in line["words"]]}) for line in data]
 
 
 def is_cached(out_dir: Path, params: dict) -> bool:

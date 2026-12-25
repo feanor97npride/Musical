@@ -17,14 +17,20 @@ def sync_warning(words, lines=()) -> str | None:
         return None
     unplaced = sum(float(word.end) - float(word.start) <= 0.001 for word in words) / len(words)
     scores = [float(word.probability) for word in words if getattr(word, "probability", None) is not None]
-    stretched = next((line for line in lines if line.end - line.start > max(LONG_VERSE, SLOW_WORD * len(line.words))), None)
     if unplaced <= MAX_UNPLACED and (not scores or median(scores) >= MIN_CONFIDENCE):
-        if stretched is None:
-            return None
-        return (f"{PREFIX}: o verso \"{stretched.text}\" ficou na tela por {stretched.end - stretched.start:.0f} s. "
-                "Se não for uma nota muito longa ou um solo, confira se falta letra ali (refrão repetido precisa ser escrito de novo)")
+        return stretch_warning([{"text": line.text, "start": line.start, "end": line.end, "words": line.words} for line in lines])
     return (f"{PREFIX}: o alinhador não reconheceu bem a letra ({unplaced:.0%} das palavras sem tempo). "
             "Confira se a letra é a desta música, completa e sem abreviações como (2x)")
+
+
+def stretch_warning(lines: list[dict]) -> str | None:
+    """Aviso sobre o primeiro verso que ficou tempo demais na tela (versos do song.json)."""
+    for line in lines:
+        seconds = line["end"] - line["start"]
+        if seconds > max(LONG_VERSE, SLOW_WORD * len(line["words"])):
+            return (f"{PREFIX}: o verso \"{line['text']}\" ficou na tela por {seconds:.0f} s. "
+                    "Se não for uma nota muito longa ou um solo, confira se falta letra ali (refrão repetido precisa ser escrito de novo)")
+    return None
 
 
 def save_warning(out_dir: Path, warning: str | None) -> None:

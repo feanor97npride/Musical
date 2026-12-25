@@ -10,7 +10,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from engine import align, image, separate, sync_check, theme
+from engine import align, held, image, separate, sync_check, theme
 from engine.audio import beats, duration
 from engine.cuts import plan_cuts
 from engine.cover import export_with_cover
@@ -63,7 +63,8 @@ def _separate(job: Job) -> str | None:
 def _align(job: Job) -> str | None:
     params = {"model": job.args.model, "language": job.args.language, "separate": not job.args.no_separate}
     if not job.args.force and align.is_cached(job.out, params):
-        return "pulado (cache)"
+        note = held.repair(job.song, separate.voice_dir(job.args.audio) / "vocals.wav") if params["separate"] else None
+        return note or "pulado (cache)"  # corrige músicas alinhadas antes da correção da última palavra
     song = align.align(job.args.audio, job.lyrics, job.args.language, job.args.model, params["separate"])
     write_song(job.song, song.to_dict())
     sync_check.save_warning(job.out, song.warning)
