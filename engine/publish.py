@@ -64,7 +64,7 @@ def add(song: str, videos: list[Path], short: bool, lyrics: str, thumbnail: Path
         with send_lock(0) as idle:  # "sending" de um programa que caiu não vale
             sending = not idle
         items = load()
-        same = [item for item in items if item["song"] == song and item["short"] == short]
+        same = [item for item in items if item["song"] == song and item["short"] == short and "mix" not in item]
         # com sessão o envio já começou; se o arquivo dele sumiu, não há como retomar e a versão nova pode entrar
         if any(item.get("video_id") or (item.get("session") and Path(item["video"]).is_file())
                or (sending and item.get("sending")) for item in same):

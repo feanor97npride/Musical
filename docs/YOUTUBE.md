@@ -32,8 +32,10 @@ e até lá dá para revisar, mudar o texto ou apagar no YouTube Studio. Sempre m
 
 ## Mix (várias músicas num vídeo longo)
 - `mix.bat --simular` mostra quais músicas entrariam.
-- `mix.bat` junta até 12 vídeos completos (16:9), primeiro as que ainda não entraram em mix, e põe na fila
-  com um capítulo por música. `mix.bat --max 6` limita a quantidade. Precisa de pelo menos 3.
-- Com `MIX_AUTO=5` no `.env`, o programa monta um mix sozinho a cada 5 músicas novas.
-- Só entram músicas que ainda têm pasta no Drive de entrada. Os arquivos ficam em `output\mix`.
+- `mix.bat` junta até 12 vídeos completos (16:9) que ainda não entraram em mix e põe na fila com um capítulo
+  por música. `mix.bat --max 6` limita a quantidade (3 a 12). Com menos de 3 músicas novas ele não monta nada;
+  `mix.bat --repetir` aceita as já usadas. Vídeos antigos (30 quadros por segundo) são convertidos na hora.
+- Com `MIX_AUTO=5` no `.env`, o programa monta um mix sozinho a cada 5 músicas novas. As que já existiam
+  quando ele foi ligado não contam (ficam em `output\mix\antigas.json`); use o `mix.bat` para elas.
+- Só entram músicas que ainda têm pasta no Drive de entrada; com o Google Drive fechado, o mix não é montado. Os arquivos ficam em `output\mix`.
 - Não gasta crédito de música nem de imagem.
