@@ -1,12 +1,12 @@
 # CLAUDE.md — Lyric Video Generator
 
 ## Visão geral
-Ferramenta (CLI + web simples) que recebe um MP3 e a letra da música e gera um vídeo vertical (1080x1920, 30 fps) com legendas palavra por palavra no estilo TikTok e fundo animado coerente com o tema da letra.
+Ferramenta (CLI + web simples) que recebe um MP3 e a letra da música e gera um vídeo vertical (1080x1920, 25 fps) com legendas palavra por palavra no estilo TikTok e fundo animado coerente com o tema da letra.
 
 Pipeline: MP3 + letra → separação de vocais (Demucs) → alinhamento forçado (stable-ts) → `song.json` → tema via Claude API → render (Remotion) → MP4.
 
 ## Estado atual
-- **Fase atual:** F4 — tema com a Claude API  <!-- atualize esta linha ao concluir cada fase -->
+- **Fase atual:** MVP concluído (F6: web mínima com FastAPI). Plano 6 (automações): Fases A, B e C concluídas; Fase D (postagem pela API) pausada. Planos 8 e 10 a 23 (letra por IA, visual, layout, progresso, cache, segurança, formato 16:9, imagem enviada, cortes em ZIP, histórico de letras e pacote para postar) concluídos e publicados. Depois: biblioteca do Google Drive (entrada e saída), letra pelo áudio, fila e site endurecidos, motor com cache de voz por áudio, render em 25 fps, redesign V3 do site, Drive automático (inclusive sem TXT) e aviso no Telegram. Gerador noturno (letra, música, capas e pasta no Drive): código e testes prontos, ainda sem chamada real às APIs. Depois: 9 correções de prioridade alta (YouTube sem repetir, fila do Drive, fundo, legibilidade, disco e aviso de sincronia), 19 de prioridade média (publicação, gerador, site e vídeo) e 4 grupos de prioridade baixa; correção da última palavra atrasada depois de solo; mix sem repetir músicas e sem travar a entrega  <!-- atualize esta linha ao concluir cada fase -->
 - Escopo e critérios de aceite: `docs/ESCOPO.md`
 - Contratos de dados, pastas e CLI: `docs/ARQUITETURA.md`
 - Prompts de cada fase: `docs/PROMPTS.md`
@@ -21,7 +21,7 @@ Pipeline: MP3 + letra → separação de vocais (Demucs) → alinhamento forçad
 ## Estrutura
 - `engine/` — Python: lyrics, separate, align, theme, props, pipeline
 - `renderer/` — projeto Remotion (composição `LyricVideo`)
-- `web/` — FastAPI e página estática
+- `web/` — FastAPI, página estática e iniciador (`web/launcher/`, arquivo de duplo clique `iniciar.bat`)
 - `samples/` — músicas e letras de teste (áudio nunca vai para o Git)
 - `output/` — artefatos por job, em `output/<slug>/` (nunca vai para o Git)
 - `docs/` — documentação do projeto
@@ -31,11 +31,19 @@ Detalhes e árvore completa em `docs/ARQUITETURA.md`.
 ## Comandos
 Passam a existir conforme as fases avançam. Quando um comando mudar, atualize esta seção.
 
+- Gerar letra a partir de um contexto: `python -m engine.write_lyrics --context "tema, história, estilo, idioma" --out samples/nome.txt` (grava também `samples/nome.estilo.txt` para o Suno e `samples/nome.postar.txt` com títulos, descrição, legenda e hashtags)
+- Letra pelo áudio (para revisar): `python -m engine.transcribe --audio samples/a.mp3 --out samples/a.txt`
 - Alinhar: `python -m engine.align --audio samples/a.mp3 --lyrics samples/a.txt --out output/a/song.json`
 - Pipeline completa: `python -m engine.pipeline --audio samples/a.mp3 --lyrics samples/a.txt`
+- Lote (cada `.mp3` com `.txt` de mesmo nome na pasta): `python -m engine.batch --folder samples --variants "background=gradient,aurora;style=karaoke,oneword"` (`--variants` é opcional: um vídeo por combinação; `--export` gera também a cópia para postar em `para-postar/`)
 - Renderizar: `cd renderer && npm run render -- <props.json> <saida.mp4>`
 - Prévia: `cd renderer && npm run studio`
 - Web: `uvicorn web.app:app --reload`
+- Iniciar tudo (Windows): duplo clique em `iniciar.bat`, ou `python -m web.launcher` (liga servidor e túnel e abre o site)
+- Criar atalho na Área de Trabalho (Windows): `python -m web.launcher --criar-atalho`
+- Gerador noturno (letra livre → música, capas e pasta no Drive; ver `docs/GERADOR.md`): `python -m engine.generate` (`--simular` não gasta)
+- Publicar no YouTube: `python -m engine.publish [--login | --simular]` (ver `docs/YOUTUBE.md`)
+- Mix de vídeos completos: `python -m engine.mix [--max N | --repetir | --simular]`
 - Testes: `pytest`
 
 ## Convenções
@@ -67,9 +75,10 @@ Passam a existir conforme as fases avançam. Quando um comando mudar, atualize e
 
 ## Regras de trabalho com o usuário
 - Responda em português.
+- Em toda solicitação, faça 3 perguntas ao usuário antes de agir (com a ferramenta de perguntas), mesmo que o pedido pareça claro. As respostas definem o que fazer.
 - Um item por vez: implemente, verifique, mostre o resultado e espere o "ok". Só então faça commit e push.
 - Nunca faça commit nem push sem "ok" explícito. O aviso do hook de parada ("há mudanças não commitadas") é automático e não conta como confirmação.
-- Push só nos branches combinados: `codex/nav-area-estudos-categorias-20261004` e `claude/roadmap-volta-10-carrossel`. O branch designado da sessão é `claude/vulnerability-analysis-escnh0`. Sem PR, a menos que peçam. Force-push só com autorização explícita, e sempre com `--force-with-lease`.
+- Push só no branch `claude/nifty-albattani-klepoh` (o branch designado desta sessão e o que o Cloudflare Pages publica). Sem PR, a menos que peçam. Force-push só com autorização explícita, e sempre com `--force-with-lease`.
 - Commits: assunto no imperativo em inglês, corpo curto, e trailer só `Claude-Session`. Sem identificador de modelo e sem `Co-Authored-By`.
 - Para trazer algo de outro branch, use `git cherry-pick --no-commit`, confira conflitos e só então faça commit.
 - Nunca use `| tail` (ou outro pipe) numa condição: o pipe esconde a falha. Guarde o código de saída (`rc=$?`) e siga só se for zero.
@@ -95,6 +104,7 @@ Quando houver ferramenta externa ou termo que quem não programa não conhece:
 - Mostre a saída real dos comandos de aceite. Não resuma de memória.
 - Em erro, leia a mensagem completa, corrija a causa e rode de novo. Não reescreva arquivos inteiros por palpite.
 - Prefira a solução mais simples que cumpra o critério de aceite.
+- Todos os planos devem ser feitos pensados para execução no Haiku: passos curtos, arquivo e linha citados, comando de aceite exato e nenhuma decisão de arquitetura deixada para quem executa.
 
 ## Aviso legal
 A interface web deve exibir um aviso: enviar apenas músicas próprias ou com autorização.

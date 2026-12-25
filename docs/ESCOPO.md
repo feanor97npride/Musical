@@ -10,11 +10,12 @@ Uso pessoal, com músicas próprias e a letra em mãos. Abrir para o público fi
 **Entradas**
 - Arquivo MP3
 - Letra em texto (`.txt` ou campo de texto), com marcadores opcionais de seção como `[Refrão]`
+- Ou um contexto (tema, história, estilo, idioma) para a letra ser escrita pela Claude API, com o prompt de estilo para gerar a música no Suno (feito à mão; o Suno não tem API aberta)
 - Opções: estilo de legenda (`highlight`, `oneword`, `karaoke`) e trecho (início e fim em segundos)
 
 **Saídas**
 - `song.json` com o tempo de cada palavra (contrato em `ARQUITETURA.md`)
-- Vídeo MP4 1080x1920, 30 fps, com o áudio da música
+- Vídeo MP4 1080x1920, 25 fps, com o áudio da música
 
 ## Dentro do MVP
 1. Alinhamento forçado letra ↔ áudio com tempo por palavra.
@@ -27,11 +28,14 @@ Uso pessoal, com músicas próprias e a letra em mãos. Abrir para o público fi
 8. CLI de ponta a ponta e uma web mínima (upload, progresso, prévia, download).
 9. Cache por job para não reprocessar etapas já feitas.
 
+## Incluído depois do MVP (com aviso)
+- Fundo com uma imagem enviada pelo usuário (JPG ou PNG, até 10 MB), animada no vídeo com zoom e movimento. A imagem é de quem envia: o usuário confirma que tem o direito de usá-la. Nenhum dado vai para terceiros.
+
 ## Fora do MVP
 - Transcrição sem letra (Whisper puro)
 - Editor visual de legendas
-- Imagens ou vídeos de fundo gerados por IA, ou clipes de banco
-- Formatos 1:1 e 16:9
+- Vídeos de fundo gerados por IA, ou clipes de banco
+- Formato 1:1
 - Contas de usuário, pagamento, fila distribuída
 - Next.js, deploy em nuvem, GPU dedicada
 - Marca d'água, logo e thumbnail automática
@@ -58,7 +62,7 @@ Uso pessoal, com músicas próprias e a letra em mãos. Abrir para o público fi
 ## Requisitos não funcionais
 - Roda em CPU. GPU é opcional.
 - Tempo total para uma música de 3 minutos: medir na F5 e registrar em `TESTES.md`. Ainda não há meta fixa.
-- Custo por vídeo: só a chamada de tema, que é de poucos centavos.
+- Custo por vídeo: a chamada de tema, de poucos centavos. Gerar a letra com IA (opcional) é outra chamada, de alguns centavos.
 
 ## Riscos
 - **Alinhamento falhar em refrões repetidos, rap rápido ou muito instrumental.** Mitigação: separar vocais, testar com 5 músicas diferentes e manter opção de deslocamento global de tempo.
@@ -67,7 +71,7 @@ Uso pessoal, com músicas próprias e a letra em mãos. Abrir para o público fi
 - **Direitos autorais da música.** Aviso na interface e uso apenas de material próprio ou autorizado.
 
 ## Decisões tomadas
-- Alinhamento forçado (stable-ts) em vez de transcrição, porque há letra.
+- Alinhamento forçado (stable-ts) em vez de transcrição, porque há letra. A transcrição pelo áudio existe como apoio (`engine.transcribe`, botão no site e Drive automático sem TXT), com a letra sempre para revisar.
 - Remotion para o render, porque legenda palavra por palavra e fundo animado ficam simples em React.
 - Fundo procedural no MVP: grátis, rápido e previsível.
 - Web com FastAPI e uma página estática, para manter o MVP pequeno. Next.js entra depois.
@@ -76,6 +80,6 @@ Uso pessoal, com músicas próprias e a letra em mãos. Abrir para o público fi
 ## Depois do MVP
 1. Editor de legendas com ajuste de tempo por verso.
 2. Imagens por seção (Flux, SDXL) com movimento suave.
-3. Formatos 1:1 e 16:9.
-4. Modo sem letra com Whisper.
+3. Formato 1:1 (o 16:9 já existe). O envio de vídeo com a música já existe: o vídeo vira o fundo, cortado no centro.
+4. Modo sem letra com Whisper, sem revisão (a transcrição para revisar já existe).
 5. Front em Next.js, contas e limites por usuário.

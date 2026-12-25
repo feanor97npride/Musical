@@ -1,7 +1,10 @@
 # Dataclasses e validate_song(): contrato do song.json.
 from __future__ import annotations
 
+import json
+import os
 from dataclasses import dataclass
+from pathlib import Path
 
 from engine.checks import check_audio, check_line, check_theme, is_num
 
@@ -90,6 +93,7 @@ class Song:
     lines: list[Line]
     theme: Theme | None = None
     version: int = 1
+    warning: str | None = None  # aviso do alinhador; não vai para o song.json
 
     def to_dict(self) -> dict:
         return {
@@ -105,6 +109,23 @@ class Song:
         theme = Theme.from_dict(data["theme"]) if data.get("theme") is not None else None
         lines = [Line.from_dict(line) for line in data["lines"]]
         return cls(data["language"], Audio.from_dict(data["audio"]), lines, theme, data["version"])
+
+
+def write_song(path: Path, song: dict) -> None:
+    errors = validate_song(song)
+    if errors:
+        raise ValueError("song.json inválido: " + "; ".join(errors))
+    tmp = path.with_suffix(".tmp.json")  # troca só no fim: um corte no meio não deixa JSON truncado no cache
+    tmp.write_text(json.dumps(song, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def valid_song_file(path: Path) -> bool:
+    """Um song.json truncado ou inválido não serve de cache."""
+    try:
+        return not validate_song(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return False
 
 
 def validate_song(data: dict) -> list[str]:

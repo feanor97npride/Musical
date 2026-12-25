@@ -1,9 +1,16 @@
-stable-ts
-demucs
-librosa
-anthropic
-fastapi
-uvicorn
-python-multipart
-python-dotenv
-pytest
+# Teto = última versão principal que passou nos testes. Para subir, rode os testes antes.
+stable-ts<3
+demucs<5
+librosa<2
+anthropic<3
+fastapi<0.169
+uvicorn<0.59
+python-multipart<0.1
+python-dotenv<2
+pytest<10
+httpx<0.30
+python-docx<2
+pillow<14
+# usados pelo demucs para ler e gravar o áudio
+torch<2.17
+torchaudio<2.12

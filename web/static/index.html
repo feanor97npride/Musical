@@ -1,1 +1,223 @@
-<!-- Página estática da web mínima (F6). -->
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Gerador de lyric video</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FFD60A'/%3E%3Ctext x='16' y='21' font-family='Arial' font-weight='700' font-size='13' text-anchor='middle' fill='%2315130A'%3ELV%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="stylesheet" href="v3.css?v=3">
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><span class="logo" aria-hidden="true">LV</span><span>Lyric Video</span></div>
+    <h1>Sua música vira vídeo com legenda.</h1>
+    <p class="lead">Envie o MP3 e a letra. Você recebe o vídeo pronto e os textos para postar.</p>
+    <ol class="steps" aria-label="Etapas">
+      <li data-step="audio">Música</li>
+      <li data-step="lyrics">Letra</li>
+      <li data-step="visual">Visual</li>
+    </ol>
+  </header>
+
+  <details class="server">
+    <summary>Servidor e senha</summary>
+    <label for="server">Endereço do servidor</label>
+    <input type="text" id="server" placeholder="ex.: https://algo.trycloudflare.com" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="server-hint">
+    <p class="hint" id="server-hint">Normalmente já vem preenchido. Mude só se alguém indicar outro endereço. Fica salvo neste navegador.</p>
+    <p class="hint warning" id="hash-notice" hidden></p>
+
+    <label for="token">Senha de acesso</label>
+    <input type="password" id="token" placeholder="a senha definida no seu computador" autocomplete="current-password" aria-describedby="token-hint">
+    <p class="hint" id="token-hint">Se o servidor não tiver senha, deixe vazio.</p>
+  </details>
+
+  <form id="form">
+    <div class="col-left">
+    <section>
+      <h2>Música</h2>
+      <label for="audio">Arquivo MP3 ou vídeo MP4 com a música (MP3 até 25 MB; MP4 até 100 MB) <span class="req">(obrigatório)</span></label>
+      <input type="file" id="audio" name="audio" accept=".mp3,.mp4,audio/mpeg,video/mp4" required aria-describedby="audio-note" aria-errormessage="audio-error">
+      <p class="error-msg" id="audio-error">Escolha o arquivo MP3 da música.</p>
+      <audio id="player" controls hidden></audio>
+      <p class="hint" id="audio-note">Envie apenas músicas próprias ou com autorização.</p>
+
+      <fieldset class="pair">
+        <legend>Só um trecho (opcional, em segundos)</legend>
+        <label>Início <input type="number" id="clip_start" name="clip_start" min="0" step="0.1" placeholder="ex.: 30"></label>
+        <label>Fim <input type="number" id="clip_end" name="clip_end" min="0" step="0.1" placeholder="ex.: 75"></label>
+        <button type="button" data-mark="clip_start">Marcar início aqui</button>
+        <button type="button" data-mark="clip_end">Marcar fim aqui</button>
+        <p class="error-msg" id="clip-error">O fim precisa ser depois do início.</p>
+      </fieldset>
+
+      <button type="button" id="drive-open" hidden>Do Drive</button>
+      <div id="library" hidden></div>
+    </section>
+
+    <section>
+      <h2>Letra</h2>
+      <div class="label-row">
+        <label for="lyrics">Cole a letra aqui <span class="req">(obrigatório)</span></label>
+        <button type="button" data-copy="lyrics" data-done="Letra copiada. Cole no campo de letra do Suno."><span class="label">Copiar letra</span></button>
+      </div>
+      <textarea id="lyrics" name="lyrics" placeholder="Use [Refrão] etc. para marcar as seções." required aria-errormessage="lyrics-error"></textarea>
+      <p class="error-msg" id="lyrics-error">Cole a letra da música.</p>
+
+      <details>
+        <summary>Escrever a letra com IA (opcional)</summary>
+        <label for="context">Conte sobre a música: tema, história, estilo e idioma</label>
+        <textarea id="context" maxlength="4000" aria-describedby="context-hint" placeholder="ex.: pop em português sobre recomeçar depois de uma perda, com refrão esperançoso"></textarea>
+        <p class="hint" id="context-hint">O que você escrever aqui vai para a API da Anthropic (Claude). Revise a letra antes de usar.</p>
+        <button type="button" id="write-lyrics">Escrever a letra</button>
+        <p class="hint" id="lyrics-status" aria-live="polite"></p>
+      </details>
+    </section>
+    </div>
+
+    <section>
+      <h2>Visual</h2>
+      <fieldset class="choices cols-4" id="presets"><legend class="visually-hidden">Atalhos</legend></fieldset>
+      <p class="hint" id="preset-hint" aria-live="polite">Você escolhe cada opção abaixo.</p>
+      <fieldset class="choices">
+        <legend>Formato</legend>
+        <label class="choice" for="format-vertical"><input type="radio" id="format-vertical" name="format" value="vertical" checked><span><strong>Vertical 9:16</strong><small>Shorts e TikTok</small></span></label>
+        <label class="choice" for="format-horizontal"><input type="radio" id="format-horizontal" name="format" value="horizontal"><span><strong>Horizontal 16:9</strong><small>YouTube</small></span></label>
+      </fieldset>
+
+      <fieldset class="choices">
+        <legend>Legenda</legend>
+        <label class="choice" for="style-karaoke"><input type="radio" id="style-karaoke" name="style" value="karaoke" checked><span><strong>Karaokê</strong><small>Palavras acendendo</small></span></label>
+        <label class="choice" for="style-highlight"><input type="radio" id="style-highlight" name="style" value="highlight"><span><strong>Destaque</strong><small>Linha inteira, palavra atual</small></span></label>
+        <label class="choice" for="style-oneword"><input type="radio" id="style-oneword" name="style" value="oneword"><span><strong>Uma palavra</strong><small>Uma de cada vez</small></span></label>
+      </fieldset>
+
+      <fieldset class="choices">
+        <legend>Fundo</legend>
+        <label class="choice" for="bg-solid"><input type="radio" id="bg-solid" name="background" value="solid"><span><strong>Sólido</strong><small>Cor única</small></span></label>
+        <label class="choice" for="bg-image"><input type="radio" id="bg-image" name="background" value="image" checked><span><strong>Minha imagem</strong><small>Animada no vídeo</small></span></label>
+        <label class="choice" for="bg-video"><input type="radio" id="bg-video" name="background" value="video"><span><strong>Meu vídeo (MP4)</strong><small>Cortado no formato</small></span></label>
+      </fieldset>
+
+      <div class="image-field">
+        <label for="background_image">Imagem de fundo (JPG ou PNG, até 10 MB)</label>
+        <input type="file" id="background_image" name="background_image" accept=".jpg,.jpeg,.png,image/jpeg,image/png" aria-describedby="image-hint" aria-errormessage="image-error">
+        <p class="error-msg" id="image-error">Escolha a imagem de fundo, ou marque outro fundo.</p>
+        <div class="image-full">
+          <label for="background_image_tiktok">Imagem do TikTok (9:16); a de cima vale para o YouTube (16:9)</label>
+          <input type="file" id="background_image_tiktok" name="background_image_tiktok" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+        </div>
+        <p class="hint" id="image-hint">Use uma imagem de pelo menos 1080 px de largura: vertical para o formato 9:16, horizontal para o 16:9. Você precisa ter o direito de usá-la.</p>
+      </div>
+
+      <fieldset class="choices cols-5">
+        <legend>Dividir em cortes</legend>
+        <label class="choice" for="cuts-none"><input type="radio" id="cuts-none" name="cuts" value="" checked><span><strong>Inteiro</strong><small>Um vídeo só</small></span></label>
+        <label class="choice" for="cuts-15"><input type="radio" id="cuts-15" name="cuts" value="15"><span><strong>15 s</strong><small>Por corte</small></span></label>
+        <label class="choice" for="cuts-30"><input type="radio" id="cuts-30" name="cuts" value="30"><span><strong>30 s</strong><small>Por corte</small></span></label>
+        <label class="choice" for="cuts-60"><input type="radio" id="cuts-60" name="cuts" value="60"><span><strong>60 s</strong><small>Por corte</small></span></label>
+        <label class="choice" for="cuts-90"><input type="radio" id="cuts-90" name="cuts" value="90"><span><strong>90 s</strong><small>Por corte</small></span></label>
+      </fieldset>
+
+    </section>
+
+    <div class="actions">
+      <label class="check">
+        <input type="checkbox" id="confirm" name="confirm" required aria-errormessage="confirm-error">
+        <span>Esta música é minha ou tenho autorização para usá-la.</span>
+      </label>
+      <p class="error-msg" id="confirm-error">Marque que você tem autorização para usar a música.</p>
+      <div class="buttons">
+        <button type="submit" id="submit" class="primary">Gerar vídeo</button>
+        <button type="button" id="preview">Prévia 30 s</button>
+      </div>
+    </div>
+    <input type="hidden" id="draft" name="draft" value="">
+  </form>
+
+  <aside class="side" aria-label="Resultado e textos para postar">
+    <div class="side-empty">
+      <div class="mock" aria-hidden="true">
+        <p class="mock-text"><span class="on">sua letra</span> <span>aparece aqui</span></p>
+      </div>
+      <p class="mock-caption">Prévia do estilo. Depois de gerar, o vídeo e os textos para postar aparecem aqui.</p>
+    </div>
+
+    <section class="result" id="result">
+      <div class="stage" id="stage" aria-live="polite"></div>
+      <progress id="job-progress" max="1" hidden aria-labelledby="stage"></progress>
+      <div class="detail" id="detail"></div>
+      <div id="output"></div>
+      <div id="output-2"></div>
+    </section>
+
+    <section class="posting" id="posting" hidden>
+      <h2>Para o Suno</h2>
+      <label for="suno-style">Estilo</label>
+      <div class="copy-row">
+        <input type="text" id="suno-style" readonly>
+        <button type="button" data-copy="suno-style" data-done="Estilo copiado. Cole no campo de estilo do Suno."><span class="label">Copiar<span class="visually-hidden"> estilo do Suno</span></span></button>
+      </div>
+
+      <h2>Para postar</h2>
+      <label for="yt-title">Título do YouTube</label>
+      <div class="copy-row">
+        <input type="text" id="yt-title" readonly>
+        <button type="button" data-copy="yt-title" data-done="Título copiado."><span class="label">Copiar<span class="visually-hidden"> título do YouTube</span></span></button>
+      </div>
+      <label for="yt-description">Descrição do YouTube</label>
+      <div class="copy-row">
+        <textarea id="yt-description" readonly></textarea>
+        <button type="button" data-copy="yt-description" data-done="Descrição copiada."><span class="label">Copiar<span class="visually-hidden"> descrição do YouTube</span></span></button>
+      </div>
+      <label for="tiktok-caption">Legenda do TikTok</label>
+      <div class="copy-row">
+        <input type="text" id="tiktok-caption" readonly>
+        <button type="button" data-copy="tiktok-caption" data-done="Legenda copiada."><span class="label">Copiar<span class="visually-hidden"> legenda do TikTok</span></span></button>
+      </div>
+      <label for="hashtags">Hashtags</label>
+      <div class="copy-row">
+        <input type="text" id="hashtags" readonly>
+        <button type="button" data-copy="hashtags" data-done="Hashtags copiadas."><span class="label">Copiar<span class="visually-hidden"> hashtags</span></span></button>
+      </div>
+    </section>
+  </aside>
+
+  <section class="history" aria-labelledby="history-title">
+    <h2 id="history-title">Histórico de letras com IA</h2>
+    <p class="hint" id="history-status" aria-live="polite"></p>
+    <ul id="history-list"></ul>
+  </section>
+
+  <section class="gallery" aria-labelledby="gallery-title">
+    <h2 id="gallery-title">Vídeos prontos</h2>
+    <p class="hint" id="gallery-status" aria-live="polite"></p>
+    <button type="button" id="gallery-refresh">Atualizar lista</button>
+    <ul id="gallery-list"></ul>
+  </section>
+</main>
+
+<footer class="footer">
+  <a href="termos.html">Termos de uso</a>
+  <a href="privacidade.html">Privacidade</a>
+</footer>
+
+<div id="announcer" class="toast" role="status"></div>
+
+<script src="app.js?v=9"></script>
+<script src="acompanhar.js?v=1"></script>
+<script src="entrega.js?v=5"></script>
+<script src="presets.js?v=3"></script>
+<script src="library.js?v=4"></script>
+<script src="letra-auto.js?v=2"></script>
+<script src="forms.js?v=2"></script>
+<script src="lyrics.js?v=4"></script>
+<script src="galeria.js?v=2"></script>
+<script src="trecho.js?v=1"></script>
+</body>
+</html>

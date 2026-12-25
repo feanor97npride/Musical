@@ -3,27 +3,52 @@ import argparse
 import json
 import os
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 import stable_whisper
 from dotenv import load_dotenv
 
+from engine import held
 from engine.audio import bpm, duration
 from engine.lyrics import flat_text, parse_lyrics
 from engine.postprocess import build_lines, split_by_counts
-from engine.schema import Audio, Song, validate_song
-from engine.separate import separate_vocals
+from engine.schema import Audio, Line, Song, Word, valid_song_file, validate_song
+from engine.separate import separate_vocals, voice_dir
+from engine.sync_check import sync_warning
 
 
-def align(audio: Path, lyrics_text: str, out_dir: Path, language: str = "pt",
+def align(audio: Path, lyrics_text: str, language: str = "pt",
           model_name: str = "small", separate: bool = True) -> Song:
     lyrics = parse_lyrics(lyrics_text)
-    source = separate_vocals(audio, out_dir) if separate else audio
+    source = separate_vocals(audio, voice_dir(audio)) if separate else audio
     model = stable_whisper.load_model(model_name)  # GPU se houver; sem GPU, CPU
     result = model.align(str(source), flat_text(lyrics), language=language, original_split=True)
     total = duration(audio)
     audio_info = Audio(file=audio.name, duration=total, bpm=bpm(audio))
-    return Song(language=language, audio=audio_info, lines=build_lines(lyrics, _groups(result, lyrics), total))
+    song = Song(language=language, audio=audio_info,
+                lines=build_lines(lyrics, _groups(result, lyrics), total))
+    if separate:  # no áudio misturado, "a voz parou" mediria a banda
+        song.lines = _held(song.lines, source)
+    song.warning = sync_warning(result.all_words(), song.lines)
+    return song
+
+
+def _held(lines: list[Line], voice: Path) -> list[Line]:
+    """Traz de volta a última palavra que o alinhador jogou para depois de um solo (engine/held.py)."""
+    data = [asdict(line) for line in lines]
+    if not held.fix_lines(data, lambda: held.loudness(voice)):
+        return lines
+    return [Line(**{**line, "words": [Word(**word) for word in line["words"]]}) for line in data]
+
+
+def is_cached(out_dir: Path, params: dict) -> bool:
+    """O alinhamento de uma pasta só vale como cache com os mesmos modelo, idioma e separação de quando foi feito."""
+    try:
+        saved = json.loads((out_dir / "align.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return saved == params and valid_song_file(out_dir / "song.json")
 
 
 def _timed(words) -> list[tuple[str, float, float]]:
@@ -55,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--language", default="pt")
     parser.add_argument("--no-separate", action="store_true", help="não separar vocais com Demucs")
     args = parser.parse_args(argv)
-    song = align(args.audio, args.lyrics.read_text(encoding="utf-8"), args.out.parent,
+    song = align(args.audio, args.lyrics.read_text(encoding="utf-8"),
                  args.language, args.model, not args.no_separate)
     errors = validate_song(song.to_dict())
     if errors:
@@ -64,6 +89,8 @@ def main(argv: list[str] | None = None) -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(song.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
     print_table(song)
+    if song.warning:
+        print(song.warning)
     return 0
 
 

@@ -1,0 +1,280 @@
+/* Estúdio de legenda: fundo quase preto e o amarelo da legenda do vídeo como única cor de ação. */
+:root {
+  color-scheme: light dark;
+  --bg: #f4f3f7; --surface: #ffffff; --fg: #15131c; --muted: #5f5b6b; --line: #d6d3de; --field-line: #7b7788;
+  --accent: #ffd60a; --accent-ink: #15130a; --accent-edge: #15131c; --focus: #15131c;
+  --error: #b3261e; --warn-bg: #fff4d6; --warn-fg: #4a3800;
+  --display: "Bricolage Grotesque", system-ui, sans-serif;
+  --text: "Figtree", system-ui, sans-serif;
+  --thumb-gradient: linear-gradient(135deg, #ff5f6d, #ffc371);
+  --thumb-aurora: radial-gradient(circle at 25% 30%, #2de2a6 0, transparent 55%), radial-gradient(circle at 75% 60%, #7b5cff 0, transparent 60%), #0b1026;
+  --thumb-aurora-gl: radial-gradient(ellipse at 50% 120%, #00e0ff 0, transparent 60%), radial-gradient(ellipse at 20% 0%, #ff3cac 0, transparent 55%), #070712;
+  --thumb-sunrise: radial-gradient(circle at 50% 100%, #ffd60a 0, #ff7a00 30%, #5b2a86 75%);
+  --thumb-solid: #23202b;
+  --selected: var(--fg);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f0e12; --surface: #1a1820; --fg: #f4f2f7; --muted: #9c98a8; --line: #36323f; --field-line: #77718a;
+    --accent-edge: transparent; --focus: #ffd60a; --error: #ff8a80; --warn-bg: #2a2412; --warn-fg: #ffe38a;
+    --selected: var(--accent);
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-padding-block-end: 9rem; } /* a barra fixa de ações não cobre o campo em foco */
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 1rem/1.5 var(--text); }
+main { max-inline-size: 720px; margin-inline: auto; padding: 32px 16px 72px; }
+h1 { font: 700 clamp(1.75rem, 4vw + 0.5rem, 2.5rem)/1.1 var(--display); letter-spacing: -0.02em; margin: 0 0 8px; }
+h2 { font: 700 1.25rem/1.2 var(--display); margin: 0 0 12px; }
+.lead { color: var(--muted); max-inline-size: 60ch; margin: 0 0 24px; }
+.hint { color: var(--muted); font-size: 0.9rem; margin: 6px 0 0; }
+.req { font-weight: 400; color: var(--muted); font-size: 0.9rem; }
+.warning { background: var(--warn-bg); color: var(--warn-fg); border-radius: 10px; padding: 12px 14px; font-size: 0.95rem; margin: 12px 0 0; }
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important; clip-path: inset(50%) !important; overflow: hidden !important; inline-size: 1px !important;
+  block-size: 1px !important; margin: -1px !important; padding: 0 !important; border: 0 !important; white-space: nowrap !important;
+}
+
+/* um só nível de caixa: o formulário é a superfície; as seções são separadas por espaço e uma linha */
+form { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+form section + section { margin-block-start: 32px; padding-block-start: 24px; border-block-start: 1px solid var(--line); }
+fieldset { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
+legend { font-weight: 600; padding: 0; margin-block: 16px 6px; }
+label { display: block; font-weight: 600; margin-block: 16px 6px; }
+
+input[type="text"], input[type="password"], input[type="number"], textarea {
+  inline-size: 100%; min-block-size: 44px; padding: 10px 12px; font: inherit; color: var(--fg);
+  background: var(--bg); border: 1px solid var(--field-line); border-radius: 10px;
+}
+textarea { min-block-size: 140px; resize: vertical; }
+input[type="file"] { font: inherit; inline-size: 100%; }
+input[type="file"]::file-selector-button, button {
+  font: inherit; font-weight: 600; min-block-size: 44px; padding: 10px 16px; border-radius: 10px;
+  border: 1px solid var(--muted); background: transparent; color: var(--fg); cursor: pointer;
+}
+input[type="file"]::file-selector-button { margin-inline-end: 12px; }
+.label-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; margin-block-start: 16px; }
+.label-row label { margin-block: 0 6px; }
+
+/* erro só depois da interação (:user-invalid), com texto e símbolo, nunca só cor */
+.error-msg { display: none; color: var(--error); font-size: 0.9rem; margin: 6px 0 0; }
+.error-msg::before { content: "✕ "; }
+input:user-invalid, textarea:user-invalid { border-color: var(--error); }
+.check input:user-invalid { outline: 2px solid var(--error); outline-offset: 2px; }
+input:user-invalid + .error-msg, textarea:user-invalid + .error-msg,
+.check:has(input:user-invalid) + .error-msg, fieldset:has(input:user-invalid) > .error-msg { display: block; }
+
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-block-start: 16px; }
+.pair label { margin: 0; }
+.pair input { display: block; margin-block-start: 6px; }
+.pair .error-msg { grid-column: 1 / -1; margin: 0; }
+
+/* opções visíveis como cartões de rádio: com até 5 opções, ver tudo é mais rápido que abrir uma lista */
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.choices.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.choices.cols-5 { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); } /* 5 cortes numa linha; quebra só em tela estreita */
+.image-field { display: none; margin-block: 8px 24px; } /* a descrição só aparece com "Imagem por IA" marcada */
+form:has(input[name="background"][value="image"]:checked) .image-field { display: block; }
+.image-full { display: none; margin-block-start: 12px; } /* segunda imagem só no atalho Full */
+form:has(input[name="preset"][value="full"]:checked) .image-full { display: block; }
+.choice { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px; font-weight: 400; cursor: pointer;
+  border: 1px solid var(--field-line); border-radius: 10px; }
+.choice input { inline-size: 18px; block-size: 18px; margin: 2px 0 0; flex: none; accent-color: var(--fg); }
+.choice strong { display: block; font-weight: 600; }
+.choice small { display: block; color: var(--muted); }
+.choice:has(input:checked) { border-color: var(--selected); box-shadow: inset 0 0 0 1px var(--selected);
+  background: color-mix(in oklab, var(--accent) 12%, var(--surface)); }
+.choice:has(input:disabled), .choice input:disabled { cursor: not-allowed; }
+.choice:has(input:disabled) { opacity: 0.5; }
+.choice:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* barra de ações fixa no fim do formulário: o botão principal fica sempre à vista */
+.actions { position: sticky; inset-block-end: 0; margin: 32px -24px -24px; padding: 16px 24px; background: var(--surface);
+  border-block-start: 1px solid var(--line); border-radius: 0 0 16px 16px; box-shadow: 0 -8px 16px -12px rgb(0 0 0 / 0.35); }
+.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; margin: 0; }
+.check input { inline-size: 20px; block-size: 20px; margin: 2px 0 0; flex: none; accent-color: var(--fg); }
+.buttons { display: flex; gap: 8px; margin-block-start: 12px; }
+.buttons button { flex: 1; min-block-size: 52px; }
+.buttons .primary { flex: 2; font-size: 1.05rem; }
+
+button:hover { border-color: var(--fg); }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent-edge); }
+button:disabled { opacity: 0.5; cursor: wait; }
+button[data-copied] { position: relative; border-color: var(--fg); }
+button[data-copied] .label { visibility: hidden; }
+button[data-copied]::after { content: "Copiado ✓"; position: absolute; inset: 0; display: grid; place-items: center; }
+
+.copy-row { display: flex; gap: 8px; align-items: flex-start; }
+.copy-row > input, .copy-row > textarea { flex: 1; min-inline-size: 0; }
+.copy-row > button { flex: none; }
+
+details { margin-block-start: 16px; }
+summary { font-weight: 600; cursor: pointer; min-block-size: 44px; display: flex; align-items: center; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "▸"; margin-inline-end: 8px; color: var(--muted); }
+details[open] > summary::before { content: "▾"; }
+details.server { margin-block-start: 16px; }
+details.server > summary { display: inline-flex; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; font-weight: 500; }
+@media (min-width: 960px) { details.server { justify-self: end; max-inline-size: 440px; } }
+
+.side { display: grid; gap: 16px; }
+.side-empty { color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin: 0; }
+.side-empty p { margin: 0; }
+.side:has(.visible, .posting:not([hidden])) .side-empty { display: none; }
+.result, .posting { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 24px; }
+.result { display: none; }
+.result.visible { display: block; }
+.posting h2 { margin-block: 16px 12px; }
+.posting h2:first-child { margin-block-start: 0; }
+.stage { font: 700 1.25rem/1.25 var(--display); }
+.error { color: var(--error); }
+.error::before { content: "✕ "; }
+progress { inline-size: 100%; margin-block-start: 12px; accent-color: var(--accent); }
+.detail { color: var(--muted); font-size: 0.95rem; min-block-size: 1.5em; margin-block-start: 4px; }
+video { display: block; aspect-ratio: 9 / 16; block-size: min(56dvh, 560px); inline-size: auto; max-inline-size: 100%;
+  margin: 16px auto 0; border-radius: 12px; background: #000; }
+.download { display: flex; align-items: center; min-block-size: 44px; margin-block-start: 12px; font-weight: 600; color: var(--fg);
+  text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+button.download { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-align: start; }
+
+/* aviso único de copiar e erros de cópia: aparece por poucos segundos e some */
+.footer { display: flex; justify-content: center; gap: 24px; padding: 0 16px 32px; }
+.footer a { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--muted); }
+.toast { position: fixed; inset-block-end: 24px; inset-inline-end: 32px; max-inline-size: min(90vw, 360px);
+  padding: 10px 16px; border-radius: 10px; background: var(--fg); color: var(--bg); z-index: 10; }
+.toast:empty { display: none; }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (forced-colors: active) {
+  .toast { border: 1px solid CanvasText; }
+  button.primary { border-color: ButtonText; }
+  .choice:has(input:checked) { border-color: Highlight; }
+}
+
+/* computador: cabeçalho em cima; à esquerda servidor e formulário; à direita a coluna fixa, que ocupa as duas linhas
+   (o sticky é limitado pela grade inteira, então ela não pode passar por baixo de uma área vizinha) */
+@media (min-width: 960px) {
+  main { max-inline-size: 1280px; padding: 48px 32px 96px; display: grid; gap: 32px; align-items: start;
+    grid-template-columns: minmax(0, 1fr) 440px; grid-template-areas: "head server" "form side"; }
+  /* a prévia cresce com a altura da tela; a largura sai da altura, então a proporção 9:16 não estica */
+  video { inline-size: min(100%, calc(min(78dvh, 820px) * 9 / 16)); block-size: auto; }
+  header { grid-area: head; }
+  h1 { font-size: 3rem; }
+  .lead { font-size: 1.125rem; margin: 0; }
+  form { grid-area: form; }
+  .side { grid-area: side; position: sticky; inset-block-start: 24px; max-block-size: calc(100dvh - 48px); overflow-y: auto;
+    scrollbar-gutter: stable; overscroll-behavior: contain; padding: 4px; margin: -4px; }
+  details.server { grid-area: server; margin: 0; }
+}
+
+/* telas largas: Música e Letra à esquerda, Visual à direita; o botão de ações ocupa a largura toda */
+@media (min-width: 1440px) {
+  form { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
+  .col-left { display: flex; flex-direction: column; gap: 32px; }
+  .col-left section + section { margin: 0; padding: 0; border: 0; }
+  .col-left > section:nth-of-type(2) { display: flex; flex-direction: column; flex: 1; } /* a letra cresce até a altura do Visual */
+  #lyrics { flex: 1; }
+  form > section { grid-column: 2; }
+  .actions { grid-column: 1 / -1; }
+}
+
+/* histórico de letras: uma linha por item, com data e título e dois botões pequenos */
+.history, .gallery { margin-block-start: 32px; }
+/* duas colunas: sem isto, a galeria cai na coluna da prévia fixa e fica por baixo dela (acima de 2100 px o v3.css posiciona) */
+@media (min-width: 960px) and (max-width: 2099px) { .history, .gallery { grid-column: 1 / -1; } }
+.history ul, .gallery ul { list-style: none; margin: 12px 0 0; padding: 0; }
+.history li, .gallery li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-block: 8px; border-block-end: 1px solid var(--line); }
+.history li span, .gallery li span { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+.history li button, .gallery li button { min-block-size: 36px; padding: 6px 12px; }
+.gallery video { inline-size: 100%; margin-block: 8px 0; border-radius: 12px; }
+@media (max-width: 519px) { .gallery li span { flex-basis: 100%; } } /* no celular, a legenda ocupa a linha e os botões descem */
+
+/* marca + etapas: cada etapa acende quando o campo dela fica válido, sem JS */
+.brand { display: flex; align-items: center; gap: 10px; font: 700 1.1rem/1 var(--display); margin-block-end: 24px; }
+.logo { inline-size: 32px; block-size: 32px; border-radius: 9px; background: var(--accent); color: var(--accent-ink);
+  display: grid; place-items: center; font: 800 0.8rem/1 var(--display); }
+h1 { font-weight: 800; }
+.steps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-inline-size: 420px;
+  padding: 0; margin: 20px 0 0; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.steps li::before { content: ""; display: block; block-size: 4px; border-radius: 4px; background: var(--line); margin-block-end: 6px; }
+main:has(#audio:valid) [data-step="audio"],
+main:has(#lyrics:valid) [data-step="lyrics"],
+main:has(#audio:valid):has(#lyrics:valid) [data-step="visual"] { color: var(--fg); }
+main:has(#audio:valid) [data-step="audio"]::before,
+main:has(#lyrics:valid) [data-step="lyrics"]::before,
+main:has(#audio:valid):has(#lyrics:valid) [data-step="visual"]::before { background: var(--accent); }
+
+/* seções numeradas 1, 2, 3 */
+form { counter-reset: secao; }
+form h2::before { counter-increment: secao; content: counter(secao); color: var(--muted); margin-inline-end: 8px; }
+
+/* sem itens, o histórico não aparece (evita a mensagem de erro para quem nunca usou) */
+.history:has(#history-list:empty) { display: none; }
+
+/* o seletor de arquivo vira uma área grande, tracejada */
+#audio { padding: 20px; border: 1.5px dashed var(--field-line); border-radius: 14px; background: var(--bg); cursor: pointer; }
+#audio:hover { border-color: var(--fg); }
+#audio:valid { border-style: solid; border-color: var(--accent); }
+
+/* rádio invisível cobrindo o cartão: o cartão inteiro é o alvo do clique */
+.choice { position: relative; }
+.choice input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; cursor: pointer; }
+
+/* Formato: desenho da proporção */
+.choice:has(input[name="format"]) { flex-direction: column; align-items: center; text-align: center; padding: 16px 12px; }
+.choice:has(input[name="format"])::before { content: ""; block-size: 40px; aspect-ratio: 9 / 16; border: 2px solid var(--muted); border-radius: 4px; }
+.choice:has(input[value="horizontal"])::before { block-size: 25px; aspect-ratio: 16 / 9; margin-block: 7px; }
+.choice:has(input[name="format"]:checked)::before { border-color: var(--selected); }
+
+/* Legenda: amostra do estilo */
+.choice:has(input[name="style"]) { flex-direction: column; gap: 8px; }
+.choice:has(input[name="style"])::before { font: 700 1.05rem/1.2 var(--display); }
+.choice:has(input[value="karaoke"])::before { content: "acende"; color: var(--selected); }
+.choice:has(input[value="highlight"])::before { content: "linha"; align-self: flex-start; padding: 0 5px; border-radius: 4px;
+  background: var(--accent); color: var(--accent-ink); }
+.choice:has(input[value="oneword"])::before { content: "UMA"; font-weight: 800; }
+
+/* Fundo: miniatura */
+.choice:has(input[name="background"]) { flex-direction: column; gap: 8px; padding: 6px; }
+.choice:has(input[name="background"]) span { padding: 0 6px 6px; }
+.choice:has(input[name="background"])::before { content: ""; inline-size: 100%; block-size: 56px; border-radius: 8px; background: var(--thumb, transparent); }
+.choice:has(input[value="gradient"]) { --thumb: var(--thumb-gradient); }
+.choice:has(input[value="aurora"]) { --thumb: var(--thumb-aurora); }
+.choice:has(input[value="aurora-gl"]) { --thumb: var(--thumb-aurora-gl); }
+.choice:has(input[value="sunrise"]) { --thumb: var(--thumb-sunrise); }
+.choice:has(input[value="solid"]) { --thumb: var(--thumb-solid); }
+.choice:has(input[value="image"])::before { content: "+"; display: grid; place-items: center; font-size: 1.5rem; color: var(--muted);
+  border: 1px dashed var(--field-line); }
+
+/* Cortes: botões compactos numa linha só */
+.choices.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.choices.cols-5 .choice { justify-content: center; text-align: center; padding: 10px 4px; }
+.choices.cols-5 small { display: none; }
+.choices.cols-5 .choice:has(input:checked) { background: var(--fg); color: var(--bg); border-color: var(--fg); box-shadow: none; }
+
+/* a prévia reage às opções marcadas no formulário, só com CSS */
+.mock { aspect-ratio: 9 / 16; inline-size: min(100%, 270px); margin: 0 auto; border-radius: 20px; display: grid; place-items: center;
+  padding: 24px; box-sizing: border-box; background: var(--thumb, var(--thumb-gradient)); }
+.mock-text { margin: 0; font: 800 1.6rem/1.15 var(--display); text-align: center; color: rgb(255 255 255 / 0.6);
+  text-shadow: 0 2px 12px rgb(0 0 0 / 0.35); }
+.mock-text .on { color: var(--accent); }
+.mock-caption { margin-block-start: 14px !important; font-size: 0.9rem; text-align: center; }
+main:has(#format-horizontal:checked) .mock { aspect-ratio: 16 / 9; inline-size: 100%; }
+main:has(#style-highlight:checked) .mock-text .on { color: var(--accent-ink); background: var(--accent); border-radius: 6px; padding: 0 6px; text-shadow: none; }
+main:has(#style-oneword:checked) .mock-text span:not(.on) { display: none; }
+main:has(#bg-solid:checked) .mock { --thumb: var(--thumb-solid); }
+main:has(#bg-image:checked) .mock { --thumb: var(--thumb-solid); }
+
+/* botões de ação */
+.buttons .primary { font-weight: 700; border-radius: 14px; }
+/* lista do Drive dentro do cartão Música: sem cartão próprio, com título menor */
+form section #library { background: none; box-shadow: none; padding: 0; margin-block-start: 16px; }
+form section #library h3 { font: 700 1.05rem/1.2 var(--display); margin: 0 0 12px; }
+form section #library select { inline-size: 100%; min-block-size: 44px; padding: 10px 12px; font: inherit; color: var(--fg);
+  background: var(--bg); border: 1px solid var(--field-line); border-radius: 10px; }
+form section #library .primary { inline-size: 100%; margin-block-start: 12px; }
+#preview { flex: 1.5; white-space: nowrap; padding-inline: 10px; } /* "Prévia 30 s" numa linha só em 390 px */
+
+/* player do MP3 para marcar o trecho */
+#player { inline-size: 100%; margin-block-start: 12px; }
