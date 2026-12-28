@@ -43,6 +43,7 @@ Passam a existir conforme as fases avançam. Quando um comando mudar, atualize e
 - Criar atalho na Área de Trabalho (Windows): `python -m web.launcher --criar-atalho`
 - Gerador noturno (letra livre → música, capas e pasta no Drive; ver `docs/GERADOR.md`): `python -m engine.generate` (`--simular` não gasta)
 - Publicar no YouTube: `python -m engine.publish [--login | --simular]` (ver `docs/YOUTUBE.md`)
+- Gerar e publicar de uma vez: `python -m engine.gerar_publicar` (com o programa aberto)
 - Mix de vídeos completos: `python -m engine.mix [--max N | --repetir | --simular]`
 - Testes: `pytest`
 

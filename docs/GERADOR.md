@@ -25,3 +25,7 @@ e deixa uma subpasta na entrada do Drive. O Drive automático do Musical faz o v
 - Envie apenas músicas próprias ou com autorização.
 
 Se a capa for recusada depois de a música já ter sido paga, a música fica guardada em `output/gerador/` e o aviso diz onde. Mude o texto ou o tema da letra para ela voltar à fila: a música é reaproveitada.
+
+## Gerar e publicar de uma vez
+Com o `iniciar.bat` aberto, dê dois cliques em `gerar-e-publicar.bat`. Ele gera a música, espera os vídeos
+ficarem prontos e agenda no YouTube. Precisa de `DRIVE_AUTO=1` no `.env`. Cada clique gasta crédito.
