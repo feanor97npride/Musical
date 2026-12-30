@@ -23,7 +23,8 @@ def order_list(path: Path) -> list[str]:
 
 def _name(path: Path) -> str:
     """Nome da música: o do arquivo ou, nas pastas feitas pelo gerador (musica.mp3), o da pasta."""
-    return path.parent.name if path.stem.lower() == "musica" else path.stem
+    name = path.parent.name if path.stem.lower() == "musica" else path.stem
+    return name.replace("_", " ")
 
 
 def _place(path: Path, titles: list[str]) -> int | None:

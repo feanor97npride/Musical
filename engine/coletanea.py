@@ -1,6 +1,7 @@
 # Coletânea: músicas escolhidas, em ordem, sobre cenas calmas em loop. Não envia nada ao YouTube.
 import argparse
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
@@ -31,11 +32,11 @@ def make(songs: list[Path], titles: list[str], scenes: list[Path], out: Path) ->
     out.mkdir(parents=True, exist_ok=True)
     target = out / f"coletanea-{datetime.now():%Y%m%d-%H%M%S}.mp4"
     with tempfile.TemporaryDirectory(dir=out, prefix="montando-") as name:
-        work, clips = Path(name), []
-        for index, scene in enumerate(scenes):
-            print(f"Preparando a cena {index + 1} de {len(scenes)}: {scene.name}")
-            clip = work / f"cena-{index:02d}.mp4"
-            clips.append((clip, video.prepare_scene(scene, clip)))
+        work = Path(name)
+        print(f"Preparando {len(scenes)} cenas. As curtas ganham câmera lenta, e isso leva alguns minutos...")
+        files = [work / f"cena-{index:02d}.mp4" for index in range(len(scenes))]
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            clips = list(zip(files, pool.map(video.prepare_scene, scenes, files)))
         print("Juntando tudo. Pode levar alguns minutos...")
         listing = video.background(clips, video.scene_starts(starts, total, len(scenes)), total, work)
         video.finish(songs, [level for _, level in measured], listing, total, target)

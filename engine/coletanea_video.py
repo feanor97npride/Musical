@@ -12,6 +12,8 @@ SONG_FADE = 3  # segundos em que uma música some e a outra entra
 SCENE_FADE = 4  # segundos de passagem entre duas cenas
 END_FADE = 8  # segundos do final em que a imagem e o som somem
 BLEND = 1  # segundo do fim do clipe misturado com o começo, para o loop não dar pulo
+SHORT = 7  # clipe com menos segundos que isto repete rápido demais e cansa: passa em câmera lenta
+SLOW = 3  # quantas vezes o clipe curto fica mais lento
 STILL = 8  # duração do clipe feito de uma imagem parada
 IMAGES = {".jpg", ".jpeg", ".png", ".webp"}
 ENCODE = ["-an", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-r", str(FPS),
@@ -64,6 +66,14 @@ def _frames(video: Path) -> int:
         raise RuntimeError(f"não consegui ler a cena {video.name}") from error
 
 
+def _seconds(video: Path) -> float:
+    done = _run("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(video))
+    try:
+        return float(done.stdout)
+    except ValueError as error:
+        raise RuntimeError(f"não consegui ler a cena {video.name}") from error
+
+
 def prepare_scene(scene: Path, target: Path) -> int:
     """Deixa a cena em 1920x1080, sem som e pronta para repetir. Devolve quantos quadros ela tem."""
     width, height = SIZE
@@ -73,14 +83,17 @@ def prepare_scene(scene: Path, target: Path) -> int:
         _ffmpeg("-loop", "1", "-framerate", str(FPS), "-t", str(STILL), "-i", str(scene), "-vf", fit, *ENCODE, str(target))
         return _frames(target)
     plain = target.with_name(f"base-{target.name}")
+    slow = _seconds(scene) < SHORT
+    if slow:  # desenha os quadros que faltam, para o movimento continuar liso
+        fit = f"setpts={SLOW}*PTS,minterpolate=fps={FPS}:mi_mode=mci:mc_mode=obmc:me_mode=bilat:scd=none,{fit}"
     _ffmpeg("-i", str(scene), "-map", "0:v:0", "-vf", fit, *ENCODE, "-crf", "14", str(plain))
-    count, blend = _frames(plain), BLEND * FPS
-    if count < 3 * blend:
+    count, blend = _frames(plain), BLEND * FPS * (SLOW if slow else 1)
+    if count < 2.8 * blend:  # a câmera lenta perde alguns quadros no fim
         raise RuntimeError(f"a cena {scene.name} é curta demais: use um clipe de 3 segundos ou mais")
-    # começa 1 segundo adiante e termina voltando a esse mesmo ponto
+    # começa um pouco adiante e termina voltando a esse mesmo ponto
     graph = (f"[0:v]split[x][y];[x]trim=start_frame={blend},setpts=PTS-STARTPTS,fps={FPS}[a];"
              f"[y]trim=end_frame={blend},setpts=PTS-STARTPTS,fps={FPS}[b];"
-             f"[a][b]xfade=duration={BLEND}:offset={(count - 2 * blend) / FPS}[v]")
+             f"[a][b]xfade=duration={blend / FPS}:offset={(count - 2 * blend) / FPS}[v]")
     _ffmpeg("-i", str(plain), "-filter_complex", graph, "-map", "[v]", *ENCODE, str(target))
     plain.unlink()
     return _frames(target)

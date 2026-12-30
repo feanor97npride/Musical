@@ -93,3 +93,15 @@ def test_cenas_da_mais_clara_para_a_mais_escura(tmp_path):
     for name, color in (("a", "black"), ("b", "white"), ("c", "gray")):
         ffmpeg("-f", "lavfi", "-i", f"color={color}:s=64x64", "-frames:v", "1", tmp_path / f"{name}.png")
     assert [path.stem for path in coletanea_ordem.scenes_in_order(tmp_path)] == ["b", "c", "a"]
+
+
+def test_clipe_curto_passa_em_camera_lenta(tmp_path):
+    for name, seconds in (("curto", 4), ("longo", 8)):
+        ffmpeg("-f", "lavfi", "-i", f"testsrc2=s=160x90:r=24:d={seconds}", "-pix_fmt", "yuv420p", tmp_path / f"{name}.mp4")
+    sizes = [coletanea_video.prepare_scene(tmp_path / f"{name}.mp4", tmp_path / f"loop-{name}.mp4") / 25
+             for name in ("curto", "longo")]
+    assert 8 <= sizes[0] <= 9.1 and sizes[1] == 7
+
+
+def test_titulo_sem_tracinho_embaixo(tmp_path):
+    assert coletanea_ordem.title_of(tmp_path / "Honra_que_abençoa.mp3", tmp_path / "ordem.txt") == "Honra que abençoa"

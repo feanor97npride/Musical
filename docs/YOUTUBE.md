@@ -47,6 +47,7 @@ e até lá dá para revisar, mudar o texto ou apagar no YouTube Studio. Sempre m
   linha; mude as linhas para mudar a ordem). As que não estão na lista vão para o fim. O nome do arquivo só precisa
   conter o título. As pastas feitas pelo gerador, com `musica.mp3` dentro, podem ser copiadas inteiras.
 - As cenas vão da mais clara para a mais escura.
+- Cenas com menos de 7 segundos passam em câmera lenta, para a repetição não cansar.
 - Quem quiser escolher à mão pode começar o nome com um número: os numerados vêm primeiro.
 - Músicas: MP3, WAV, M4A ou o MP4 baixado do YouTube Studio. Cenas: clipes de 3 segundos ou mais, ou imagens.
 - O programa iguala o volume, suaviza as passagens, repete cada cena sem emenda e apaga aos poucos no final.
