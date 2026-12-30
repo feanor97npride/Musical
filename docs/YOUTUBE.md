@@ -53,6 +53,9 @@ e até lá dá para revisar, mudar o texto ou apagar no YouTube Studio. Sempre m
 - O programa iguala o volume, suaviza as passagens, repete cada cena sem emenda e apaga aos poucos no final.
   As cenas são divididas entre as músicas e trocam junto com elas.
 - `coletanea.bat --simular` só mostra a ordem.
+- Letra na tela: com o vídeo pronto, rode `coletanea-letra.bat`. Ele grava uma cópia (`-letra.mp4`) com um verso por
+  vez, sem refazer as cenas. Os tempos vêm do vídeo que o programa já fez da música (`output`). Sem ele, a letra vem
+  de `coletanea\letras\<título>.txt`, de dentro do MP3 (Suno) ou, por último, do áudio, e aí ele para e pede revisão.
 - O vídeo e a lista de minutos (`.txt`) saem em `coletanea\pronto`. **Nada vai para a fila do YouTube**: envie
   pelo YouTube Studio e marque o uso de IA. Não gasta crédito.
 - Medido em 30/12/2026, máquina de 4 processadores sem placa de vídeo: 16 músicas e 8 cenas (1 hora) em 6 minutos.

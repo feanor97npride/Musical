@@ -18,6 +18,11 @@ def song_starts(durations: list[float]) -> list[float]:
     return [sum(durations[:index]) - video.SONG_FADE * index for index in range(len(durations))]
 
 
+def chapters_of(starts: list[float], titles: list[str]) -> str:
+    """Lista de minutos para a descrição: uma linha por música."""
+    return "\n".join(f"{clock(round(start))} {title}" for start, title in zip(starts, titles))
+
+
 def make(songs: list[Path], titles: list[str], scenes: list[Path], out: Path) -> Path:
     print("Medindo o volume das músicas...")
     measured = [video.measure(song) for song in songs]
@@ -27,7 +32,7 @@ def make(songs: list[Path], titles: list[str], scenes: list[Path], out: Path) ->
             raise RuntimeError(f"a música {song.name} é curta demais ({duration:.0f} s)")
     starts = song_starts(durations)
     total = starts[-1] + durations[-1]
-    chapters = "\n".join(f"{clock(round(start))} {title}" for start, title in zip(starts, titles))
+    chapters = chapters_of(starts, titles)
     print(f"{chapters}\nDuração total: {clock(round(total))}")
     out.mkdir(parents=True, exist_ok=True)
     target = out / f"coletanea-{datetime.now():%Y%m%d-%H%M%S}.mp4"
