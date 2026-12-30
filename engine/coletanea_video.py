@@ -45,6 +45,16 @@ def measure(song: Path) -> tuple[float, float]:
     return int(times[-1]) / 1_000_000, float(levels[-1])
 
 
+def brightness(scene: Path) -> float:
+    """Claridade média do começo da cena, de 0 (preto) a 255 (branco)."""
+    out = _ffmpeg("-i", str(scene), "-map", "0:v:0", "-frames:v", "10", "-vf",
+                  "format=yuv420p,signalstats,metadata=print:key=lavfi.signalstats.YAVG", "-f", "null", "-")
+    values = [float(value) for value in re.findall(r"YAVG=([\d.]+)", out)]
+    if not values:
+        raise RuntimeError(f"não consegui ler a cena {scene.name}")
+    return sum(values) / len(values)
+
+
 def _frames(video: Path) -> int:
     done = _run("ffprobe", "-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries",
                 "stream=nb_read_packets", "-of", "json", str(video))

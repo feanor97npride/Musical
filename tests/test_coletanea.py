@@ -2,7 +2,7 @@ import subprocess
 
 import pytest
 
-from engine import coletanea, coletanea_video, mix_video, publish
+from engine import coletanea, coletanea_ordem, coletanea_video, mix_video, publish
 
 
 def ffmpeg(*args) -> None:
@@ -51,7 +51,7 @@ def test_simular_nao_monta(folder, capsys):
 
 def test_pasta_vazia_explica_o_que_fazer(tmp_path, capsys):
     assert coletanea.main(["--pasta", str(tmp_path / "nova")]) == 1
-    assert "Comece cada nome com um número" in capsys.readouterr().out
+    assert "Não precisa numerar" in capsys.readouterr().out
     assert (tmp_path / "nova" / "musicas").is_dir()
 
 
@@ -65,3 +65,31 @@ def test_arquivo_estragado_diz_o_nome(folder, capsys):
 def test_cenas_entram_com_as_musicas():
     assert coletanea_video.scene_starts([0, 10, 20, 30], 40, 2) == [0, 20]
     assert coletanea_video.scene_starts([0, 10], 40, 4) == [0, 10, 20, 30]
+
+
+def test_ordena_sozinho_pela_lista(tmp_path):
+    music, order = tmp_path / "musicas", tmp_path / "ordem.txt"
+    (music / "Sopro de Vida").mkdir(parents=True)
+    (music / "Sopro de Vida" / "musica.mp3").touch()
+    for name in ("Ainda Há Luz _ Louvor gospel.mp4", "zeta.mp3", "tua presenca.mp3", "MEU REFÚGIO (1).mp3",
+                 "Tua Presença.mp4", "Alfa.mp3", "leia.txt"):
+        (music / name).touch()
+    songs = coletanea_ordem.in_order(music, order)
+    assert [coletanea_ordem.title_of(song, order) for song in songs] == [
+        "Meu Refúgio", "Tua Presença", "Sopro de Vida", "Ainda Há Luz", "Alfa", "zeta"]
+
+
+def test_lista_pode_ser_mudada_e_numero_vale_mais(tmp_path):
+    music, order = tmp_path / "musicas", tmp_path / "ordem.txt"
+    music.mkdir()
+    order.write_text("\ufeffAinda Há Luz\n\nMeu Refúgio\n", encoding="utf-8")
+    for name in ("Meu Refúgio.mp3", "Ainda Há Luz.mp3", "01 Outra.mp3"):
+        (music / name).touch()
+    assert [path.name for path in coletanea_ordem.in_order(music, order)] == [
+        "01 Outra.mp3", "Ainda Há Luz.mp3", "Meu Refúgio.mp3"]
+
+
+def test_cenas_da_mais_clara_para_a_mais_escura(tmp_path):
+    for name, color in (("a", "black"), ("b", "white"), ("c", "gray")):
+        ffmpeg("-f", "lavfi", "-i", f"color={color}:s=64x64", "-frames:v", "1", tmp_path / f"{name}.png")
+    assert [path.stem for path in coletanea_ordem.scenes_in_order(tmp_path)] == ["b", "c", "a"]

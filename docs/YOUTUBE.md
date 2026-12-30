@@ -43,8 +43,11 @@ e até lá dá para revisar, mudar o texto ou apagar no YouTube Studio. Sempre m
 ## Coletânea (músicas escolhidas sobre cenas calmas)
 - `coletanea.bat` monta um vídeo longo com as músicas e as cenas que você colocar na pasta `coletanea`.
   Na primeira vez ele só cria as subpastas `musicas` e `cenas`.
-- A ordem vem do número no começo do nome: `01 Teu Redil de Paz.mp3`, `1-por-do-sol.mp4`. O resto do nome da
-  música vira o título na lista de minutos.
+- A ordem é automática, sem numerar nada. As músicas seguem a lista de `coletanea\ordem.txt` (um título por
+  linha; mude as linhas para mudar a ordem). As que não estão na lista vão para o fim. O nome do arquivo só precisa
+  conter o título. As pastas feitas pelo gerador, com `musica.mp3` dentro, podem ser copiadas inteiras.
+- As cenas vão da mais clara para a mais escura.
+- Quem quiser escolher à mão pode começar o nome com um número: os numerados vêm primeiro.
 - Músicas: MP3, WAV, M4A ou o MP4 baixado do YouTube Studio. Cenas: clipes de 3 segundos ou mais, ou imagens.
 - O programa iguala o volume, suaviza as passagens, repete cada cena sem emenda e apaga aos poucos no final.
   As cenas são divididas entre as músicas e trocam junto com elas.
