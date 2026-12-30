@@ -39,3 +39,17 @@ e até lá dá para revisar, mudar o texto ou apagar no YouTube Studio. Sempre m
   quando ele foi ligado não contam (ficam em `output\mix\antigas.json`); use o `mix.bat` para elas.
 - Só entram músicas que ainda têm pasta no Drive de entrada; com o Google Drive fechado, o mix não é montado. Os arquivos ficam em `output\mix`.
 - Não gasta crédito de música nem de imagem.
+
+## Coletânea (músicas escolhidas sobre cenas calmas)
+- `coletanea.bat` monta um vídeo longo com as músicas e as cenas que você colocar na pasta `coletanea`.
+  Na primeira vez ele só cria as subpastas `musicas` e `cenas`.
+- A ordem vem do número no começo do nome: `01 Teu Redil de Paz.mp3`, `1-por-do-sol.mp4`. O resto do nome da
+  música vira o título na lista de minutos.
+- Músicas: MP3, WAV, M4A ou o MP4 baixado do YouTube Studio. Cenas: clipes de 3 segundos ou mais, ou imagens.
+- O programa iguala o volume, suaviza as passagens, repete cada cena sem emenda e apaga aos poucos no final.
+  As cenas são divididas entre as músicas e trocam junto com elas.
+- `coletanea.bat --simular` só mostra a ordem.
+- O vídeo e a lista de minutos (`.txt`) saem em `coletanea\pronto`. **Nada vai para a fila do YouTube**: envie
+  pelo YouTube Studio e marque o uso de IA. Não gasta crédito.
+- Medido em 30/12/2026, máquina de 4 processadores sem placa de vídeo: 16 músicas e 8 cenas (1 hora) em 6 minutos.
+  Não medido no Windows.
